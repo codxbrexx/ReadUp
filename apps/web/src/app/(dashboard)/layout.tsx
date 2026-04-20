@@ -39,13 +39,15 @@ export default function DashboardLayout({
           <div className="flex items-center gap-6">
             <span className="font-label text-[11px] font-bold text-[#eec224] tracking-widest uppercase">Lvl {user?.role === 'ADMIN' ? 'MAX' : '1'}</span>
             <span className="font-label text-[11px] font-bold text-on-surface-variant tracking-widest uppercase hidden sm:inline-block">User: {user?.name.split(' ')[0]}</span>
-            <button 
-              onClick={() => logout()}
-              className="text-on-surface-variant hover:text-error transition-colors flex items-center justify-center p-1"
-              title="Logout"
-            >
-              <span className="material-symbols-outlined text-2xl">logout</span>
-            </button>
+            
+            <Link href="/profile">
+              <button 
+                className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-1"
+                title="Profile"
+              >
+                <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_circle</span>
+              </button>
+            </Link>
           </div>
         </div>
       </nav>
