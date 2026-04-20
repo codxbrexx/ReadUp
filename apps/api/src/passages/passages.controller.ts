@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
 import { PassagesService } from './passages.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -6,11 +7,13 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 export class PassagesController {
   constructor(private readonly passagesService: PassagesService) {}
 
+  @UseInterceptors(CacheInterceptor)
   @Get()
   async getAll(@Query('levelId') levelId?: string) {
     return this.passagesService.findAll(levelId);
   }
 
+  @UseInterceptors(CacheInterceptor)
   @Get(':id')
   async getOne(@Param('id') id: string) {
     return this.passagesService.findOne(id);

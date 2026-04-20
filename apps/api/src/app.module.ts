@@ -11,9 +11,35 @@ import { PracticeModule } from './practice/practice.module';
 import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { ProgressModule } from './progress/progress.module';
 import { AdminModule } from './admin/admin.module';
+import { CacheModule } from '@nestjs/cache-manager';
+import { redisStore } from 'cache-manager-redis-yet';
 
 @Module({
-  imports: [PrismaModule, AuthModule, UsersModule, LevelsModule, PassagesModule, QuizModule, PracticeModule, VocabularyModule, ProgressModule, AdminModule],
+  imports: [
+    CacheModule.registerAsync({
+      isGlobal: true,
+      useFactory: async () => {
+        const store = await redisStore({
+          socket: {
+            host: process.env.REDIS_HOST || 'localhost',
+            port: parseInt(process.env.REDIS_PORT || '6379', 10),
+          },
+          ttl: 300000,
+        });
+        return { store: store as any };
+      },
+    }),
+    PrismaModule, 
+    AuthModule, 
+    UsersModule, 
+    LevelsModule, 
+    PassagesModule, 
+    QuizModule, 
+    PracticeModule, 
+    VocabularyModule, 
+    ProgressModule, 
+    AdminModule
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
