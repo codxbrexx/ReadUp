@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -132,8 +133,10 @@ export default function RegisterPage() {
       await api.post('/auth/register', data);
       toast.success('Account created! Please sign in.');
       router.push('/login');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to register account');
+    } catch (error) {
+      const message =
+        (error as AxiosError<{ message?: string }>)?.response?.data?.message || 'Failed to register account';
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

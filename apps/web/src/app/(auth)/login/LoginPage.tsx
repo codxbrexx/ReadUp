@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import type { AuthLoginResponse } from '@/lib/types';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -45,13 +47,15 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const response = await api.post('/auth/login', data);
+      const response = await api.post<AuthLoginResponse>('/auth/login', data);
       const { user, access_token } = response.data;
       setLogin(user, access_token);
       toast.success('Welcome back! Redirecting…');
       router.push('/dashboard');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to login');
+    } catch (error) {
+      const message =
+        (error as AxiosError<{ message?: string }>)?.response?.data?.message || 'Failed to login';
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

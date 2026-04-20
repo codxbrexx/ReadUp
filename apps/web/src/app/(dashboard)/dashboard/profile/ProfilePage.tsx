@@ -1,30 +1,43 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
-import { api } from '@/lib/api';
+import { api, unwrapApiResponse } from '@/lib/api';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+import type { AuthUser, PracticeSession } from '@/lib/types';
+import { LogOut, Zap, BookOpen, Clock, Trophy } from 'lucide-react';
 
-interface ProgressData {
-  id: string;
-  level: string;
-  avgSpeed: number;
-  avgAccuracy: number;
-  sessionsCompleted: number;
-}
+const ACHIEVEMENTS = [
+  { id: 'initiate', icon: 'local_fire_department', label: 'Initiate', desc: '1 Session', unlock: (t: number) => t >= 1 },
+  { id: 'voracious', icon: 'menu_book', label: 'Voracious', desc: '10 Sessions', unlock: (t: number) => t >= 10 },
+  { id: 'velocity', icon: 'speed', label: 'Velocity', desc: '300 WPM avg', unlock: (_: number, wpm: number) => wpm >= 300 },
+  { id: 'scholar', icon: 'school', label: 'Scholar', desc: '25 Sessions', unlock: (t: number) => t >= 25 },
+  { id: 'flawless', icon: 'diamond', label: 'Flawless', desc: '95%+ Comprehension', unlock: (_: number, __: number, comp: number) => comp >= 95 },
+  { id: 'marathon', icon: 'timer', label: 'Marathon', desc: '5h reading time', unlock: (_: number, __: number, ___: number, mins: number) => mins >= 300 },
+];
 
 export default function ProfilePage() {
-  const { user, logout } = useAuthStore();
-  const [progressLog, setProgressLog] = useState<ProgressData[]>([]);
+  const { user: storeUser, logout } = useAuthStore();
+  const router = useRouter();
+  const [profile, setProfile] = useState<AuthUser | null>(null);
+  const [sessions, setSessions] = useState<PracticeSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await api.get('/progress');
-        setProgressLog(res.data.data || []);
-      } catch (err: any) {
-        toast.error('Failed to load profile analytics.');
+        const [profileRes, sessionsRes] = await Promise.all([
+          api.get('/users/profile'),
+          api.get('/practice/sessions'),
+        ]);
+        const profileData = unwrapApiResponse<AuthUser>(profileRes.data);
+        const sessionsData = unwrapApiResponse<PracticeSession[]>(sessionsRes.data);
+        setProfile(profileData);
+        setSessions(Array.isArray(sessionsData) ? sessionsData : []);
+      } catch {
+        toast.error('Failed to load profile data.');
       } finally {
         setIsLoading(false);
       }
@@ -32,178 +45,209 @@ export default function ProfilePage() {
     fetchData();
   }, []);
 
+  const handleLogout = () => {
+    logout();
+    router.push('/');
+  };
+
   if (isLoading) {
     return (
-      <main className="flex-1 flex justify-center items-center">
-         <span className="material-symbols-outlined animate-spin text-4xl text-primary">progress_activity</span>
+      <main className="flex-1 flex justify-center items-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-4">
+          <span className="material-symbols-outlined animate-spin text-4xl text-primary">progress_activity</span>
+          <p className="font-label text-xs uppercase tracking-widest text-on-surface-variant">Loading Profile…</p>
+        </div>
       </main>
     );
   }
 
-  // Aggregate stats
-  const totalSessions = progressLog.reduce((acc, curr) => acc + curr.sessionsCompleted, 0);
-  const globalWpm = totalSessions > 0 
-      ? Math.round(progressLog.reduce((acc, curr) => acc + (curr.avgSpeed * curr.sessionsCompleted), 0) / totalSessions) 
-      : 0;
-  const globalAccuracy = totalSessions > 0 
-      ? Math.round(progressLog.reduce((acc, curr) => acc + (curr.avgAccuracy * curr.sessionsCompleted), 0) / totalSessions) 
-      : 0;
+  // Derived stats from real session data
+  const completed = sessions.filter((session) => session.completed ?? Boolean(session.endTime));
+  const totalSessions = completed.length;
+  const avgWpm = totalSessions > 0
+    ? Math.round(completed.reduce((a, s) => a + (s.wordsPerMinute || 0), 0) / totalSessions)
+    : 0;
+  const avgComprehension = totalSessions > 0
+    ? Math.round(completed.reduce((a, s) => a + (s.comprehensionScore || 0), 0) / totalSessions)
+    : 0;
+  const totalWords = sessions.reduce((a, s) => a + (s.totalWords || s.passage?.wordCount || 0), 0);
+  const totalReadingMins = sessions.reduce((total, session) => {
+    if (typeof session.readingTime === 'number') {
+      return total + Math.round(session.readingTime / 60);
+    }
+    if (session.startTime && session.endTime) {
+      return total + Math.max(0, Math.round((new Date(session.endTime).getTime() - new Date(session.startTime).getTime()) / 60000));
+    }
+    return total;
+  }, 0);
 
-  // Assuming an average of 400 words per session (based on random Flesch content)
-  const estimatedWordsRead = totalSessions * 400;
+  const displayUser = profile || storeUser;
+  const initials = displayUser?.name
+    ? displayUser.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+    : '??';
+
+  const statItems = [
+    { icon: <BookOpen size={18} />, label: 'Sessions', value: totalSessions },
+    { icon: <Zap size={18} />, label: 'Avg WPM', value: avgWpm || '—' },
+    { icon: <Trophy size={18} />, label: 'Comprehension', value: avgComprehension ? `${avgComprehension}%` : '—' },
+    { icon: <Clock size={18} />, label: 'Time Read', value: totalReadingMins ? `${totalReadingMins}m` : '—' },
+  ];
 
   return (
-    <main className="flex-1 p-8 md:p-16 lg:p-24 max-w-7xl mx-auto w-full space-y-24">
+    <main className="flex-1 p-6 md:p-12 lg:p-16 max-w-7xl mx-auto w-full space-y-16">
+
       {/* Profile Header */}
-      <section className="flex flex-col md:flex-row items-start md:items-end gap-8">
-        <div className="w-40 h-40 bg-surface-container-low overflow-hidden shrink-0 relative group">
-          <img 
-            alt="User avatar" 
-            className="w-full h-full object-cover mix-blend-luminosity opacity-90 transition-opacity duration-300 group-hover:opacity-100" 
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfC5qc6u95UwAzljjKKxhgWpBIsfm7_zjc7vgCiNucQHqfjWl6NnzO3vngLHJrsqrI5qqXrUVXgnG4AX2XHU0BcTGsxbVMZIQwuTVdoo6YnnZVOHvmd4T7QYhbZNVkRJo9kZBJXz-UMaUhiIYJlIxHxwWthASeGZA64iYjlBofgS9o8T4wOIKoXxIuESceIM9OkaPGskVIkNZ8BwgzjhFVnp02qe8MnHd8O4EN0S3xJBsiIQ8XlqQUapfbvd6etDYu2vr9kk1D8xZM"
-          />
-          <div className="absolute inset-0 border border-outline-variant opacity-15 pointer-events-none"></div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <h1 className="font-headline text-5xl md:text-7xl text-on-surface leading-none tracking-tight capitalize">{user?.name || 'Reader'}</h1>
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-label text-sm text-primary tracking-widest uppercase bg-surface-container-low px-3 py-1">
-              Tier: {user?.role === 'ADMIN' ? 'Admin' : 'Reader'}
+      <section className="flex flex-col md:flex-row items-start md:items-center gap-8">
+        {/* Avatar — initials-based, no external image */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          className="w-24 h-24 md:w-32 md:h-32 flex items-center justify-center shrink-0 select-none"
+          style={{
+            background: 'linear-gradient(135deg, rgba(238,194,36,0.15) 0%, rgba(238,194,36,0.05) 100%)',
+            border: '1px solid rgba(238,194,36,0.2)',
+          }}
+        >
+          <span className="font-headline text-4xl md:text-5xl" style={{ color: '#eec224' }}>
+            {initials}
+          </span>
+        </motion.div>
+
+        <div>
+          <motion.h1
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.4 }}
+            className="font-headline text-4xl md:text-6xl text-on-surface leading-none tracking-tight mb-3 capitalize"
+          >
+            {displayUser?.name || 'Reader'}
+          </motion.h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className="font-label text-xs uppercase tracking-widest px-3 py-1"
+              style={{ background: 'rgba(238,194,36,0.1)', border: '1px solid rgba(238,194,36,0.2)', color: '#eec224' }}
+            >
+              {displayUser?.role === 'ADMIN' ? 'Admin' : 'Reader'}
             </span>
-            <span className="font-label text-sm text-on-surface-variant tracking-widest uppercase">
-              {globalWpm > 400 ? 'Expert Chronometer' : 'Apprentice'}
+            <span className="font-label text-xs text-on-surface-variant uppercase tracking-widest">
+              {displayUser?.email}
             </span>
-            <span className="w-1 h-1 bg-outline-variant"></span>
-            <span className="font-label text-sm text-on-surface-variant tracking-widest uppercase truncate max-w-[200px]">
-              ID: {user?.id}
-            </span>
+            {displayUser?.createdAt && (
+              <span className="font-label text-xs text-on-surface-variant/40 uppercase tracking-widest">
+                Joined {new Date(displayUser.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              </span>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Summary Stats (Bento Grid) */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Total Words */}
-        <div className="bg-surface-container-low p-10 flex flex-col justify-between min-h-[200px] border border-outline-variant/15 hover:bg-surface-container-high transition-colors duration-150">
-          <span className="font-label text-xs text-on-surface-variant tracking-widest uppercase mb-8">Total Words Absorbed</span>
-          <div className="font-headline text-5xl lg:text-6xl text-on-surface">{estimatedWordsRead.toLocaleString()}</div>
-        </div>
-        
-        {/* Current Streak */}
-        <div className="bg-surface-container-low p-10 flex flex-col justify-between min-h-[200px] relative overflow-hidden border border-outline-variant/15">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-surface-tint opacity-5 blur-[40px] pointer-events-none"></div>
-          <span className="font-label text-xs text-primary tracking-widest uppercase mb-8">Estimated Flow</span>
-          <div className="flex items-baseline gap-3">
-            <span className="font-headline text-5xl lg:text-6xl text-primary">{totalSessions > 0 ? 'Active' : 'Dormant'}</span>
-          </div>
-        </div>
-
-        {/* Avg WPM */}
-        <div className="bg-surface-container-low p-10 flex flex-col justify-between min-h-[200px] border border-outline-variant/15 hover:bg-surface-container-high transition-colors duration-150">
-          <span className="font-label text-xs text-on-surface-variant tracking-widest uppercase mb-8">Average Pace</span>
-          <div className="flex items-baseline gap-3">
-            <span className="font-headline text-5xl lg:text-6xl text-on-surface">{globalWpm}</span>
-            <span className="font-label text-sm text-on-surface-variant uppercase tracking-widest">WPM</span>
-          </div>
-        </div>
+      {/* Stat Grid */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {statItems.map((s, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 + i * 0.07 }}
+            className="p-8 flex flex-col justify-between border border-outline-variant/15 min-h-[140px]"
+            style={{ background: '#111319' }}
+          >
+            <span className="text-primary mb-4">{s.icon}</span>
+            <div>
+              <div className="font-headline text-4xl text-on-surface mb-1">{s.value}</div>
+              <div className="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">{s.label}</div>
+            </div>
+          </motion.div>
+        ))}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-        {/* Reading Goals */}
-        <section className="space-y-10">
-          <h2 className="font-headline text-3xl text-on-surface">Current Directives</h2>
-          <div className="space-y-8">
-            {/* Goal 1 */}
-            <div className="group">
-              <div className="flex justify-between items-end mb-3">
-                <span className="font-label text-sm text-on-surface uppercase tracking-widest">Global Reading Experience</span>
-                <span className="font-label text-xs text-on-surface-variant font-mono">{totalSessions} / 50</span>
-              </div>
-              <div className="h-1 w-full bg-surface-container-high">
-                <div className="h-full bg-primary transition-all duration-500 group-hover:bg-primary-dim" style={{ width: `${Math.min((totalSessions / 50) * 100, 100)}%` }}></div>
-              </div>
-            </div>
-            
-            {/* Goal 2 */}
-            <div className="group">
-              <div className="flex justify-between items-end mb-3">
-                <span className="font-label text-sm text-on-surface uppercase tracking-widest">Velocity Threshold</span>
-                <span className="font-label text-xs text-on-surface-variant font-mono">{globalWpm} / 400</span>
-              </div>
-              <div className="h-1 w-full bg-surface-container-high">
-                <div className="h-full bg-on-surface transition-all duration-500 group-hover:bg-on-surface-variant" style={{ width: `${Math.min((globalWpm / 400) * 100, 100)}%` }}></div>
-              </div>
-            </div>
-
-            {/* Goal 3 */}
-            <div className="group">
-              <div className="flex justify-between items-end mb-3">
-                <span className="font-label text-sm text-on-surface uppercase tracking-widest">Lifetime Comprehension</span>
-                <span className="font-label text-xs text-on-surface-variant font-mono">{globalAccuracy}%</span>
-              </div>
-              <div className="h-1 w-full bg-surface-container-high">
-                <div className="h-full bg-primary transition-all duration-500 group-hover:bg-primary-dim" style={{ width: `${globalAccuracy}%` }}></div>
-              </div>
-            </div>
+        {/* ── Progress Goals ── */}
+        <section className="space-y-8">
+          <h2 className="font-headline text-3xl text-on-surface">Reading Goals</h2>
+          <div className="space-y-7">
+            {[
+              { label: 'Sessions Completed', value: totalSessions, target: 50, color: '#eec224' },
+              { label: 'Reading Velocity', value: avgWpm, target: 400, color: '#86efac', suffix: ' WPM' },
+              { label: 'Words Absorbed', value: totalWords, target: 50000, color: '#c084fc' },
+            ].map((goal, i) => {
+              const pct = Math.min(Math.round((goal.value / goal.target) * 100), 100);
+              return (
+                <div key={i} className="group">
+                  <div className="flex justify-between items-end mb-2">
+                    <span className="font-label text-xs uppercase tracking-widest text-on-surface">{goal.label}</span>
+                    <span className="font-label text-[10px] text-on-surface-variant">
+                      {goal.value.toLocaleString()}{goal.suffix || ''} / {goal.target.toLocaleString()}{goal.suffix || ''}
+                    </span>
+                  </div>
+                  <div className="h-px w-full bg-surface-container-low">
+                    <motion.div
+                      className="h-full"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ delay: 0.3 + i * 0.1, duration: 0.8 }}
+                      style={{ background: goal.color }}
+                    />
+                  </div>
+                  <p className="font-label text-[9px] text-right mt-1 text-on-surface-variant/40 uppercase tracking-widest">
+                    {pct}%
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Recent Achievements */}
-        <section className="space-y-10">
-          <div className="flex justify-between items-end">
-            <h2 className="font-headline text-3xl text-on-surface">Archived Milestones</h2>
-          </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {/* Achievement Card 1 */}
-            <div className={`bg-surface-container-low p-6 flex flex-col items-center text-center group hover:bg-surface-container-high transition-colors duration-150 border border-outline-variant/15 relative overflow-hidden ${totalSessions >= 1 ? '' : 'opacity-40 grayscale select-none'}`}>
-              {totalSessions >= 1 && <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity blur-[20px]"></div>}
-              <div className="w-12 h-12 mb-4 text-primary flex items-center justify-center relative z-10">
-                <span className="material-symbols-outlined text-[2rem]" style={{ fontVariationSettings: "'FILL' 1" }}>local_fire_department</span>
-              </div>
-              <span className="font-label text-xs text-on-surface uppercase tracking-widest mb-1 relative z-10">Initiate</span>
-              <span className="font-label text-[10px] text-on-surface-variant uppercase tracking-widest relative z-10">Completed 1 Session</span>
-            </div>
-
-            {/* Achievement Card 2 */}
-            <div className={`bg-surface-container-low p-6 flex flex-col items-center text-center group hover:bg-surface-container-high transition-colors duration-150 border border-outline-variant/15 ${totalSessions >= 10 ? '' : 'opacity-40 grayscale select-none'}`}>
-              <div className="w-12 h-12 mb-4 text-on-surface flex items-center justify-center">
-                <span className="material-symbols-outlined text-[2rem]">menu_book</span>
-              </div>
-              <span className="font-label text-xs text-on-surface uppercase tracking-widest mb-1">Voracious</span>
-              <span className="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">10 Sessions Logged</span>
-            </div>
-
-            {/* Achievement Card 3 */}
-            <div className={`bg-surface-container-low p-6 flex flex-col items-center text-center group hover:bg-surface-container-high transition-colors duration-150 border border-outline-variant/15 ${globalWpm >= 300 ? '' : 'opacity-40 grayscale select-none'}`}>
-              <div className="w-12 h-12 mb-4 text-on-surface flex items-center justify-center">
-                <span className="material-symbols-outlined text-[2rem]">speed</span>
-              </div>
-              <span className="font-label text-xs text-on-surface uppercase tracking-widest mb-1">Velocity</span>
-              <span className="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">300 WPM Avg Base</span>
-            </div>
-            
-             {/* Achievement Card 4 */}
-             <div className={`bg-surface-container-low p-6 flex flex-col items-center text-center group hover:bg-surface-container-high transition-colors duration-150 border border-outline-variant/15 ${globalAccuracy >= 95 ? '' : 'opacity-40 grayscale select-none'}`}>
-              <div className="w-12 h-12 mb-4 text-primary flex items-center justify-center relative z-10">
-                <span className="material-symbols-outlined text-[2rem]" style={{ fontVariationSettings: "'FILL' 1" }}>diamond</span>
-              </div>
-              <span className="font-label text-xs text-on-surface uppercase tracking-widest mb-1">Flawless</span>
-              <span className="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">95%+ Comprehension</span>
-            </div>
+        {/* ── Achievements ── */}
+        <section className="space-y-8">
+          <h2 className="font-headline text-3xl text-on-surface">Achievements</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {ACHIEVEMENTS.map((ach) => {
+              const unlocked = ach.unlock(totalSessions, avgWpm, avgComprehension, totalReadingMins);
+              return (
+                <div
+                  key={ach.id}
+                  className="p-5 flex flex-col items-center text-center border border-outline-variant/15 transition-all duration-200"
+                  style={{
+                    background: unlocked ? 'rgba(238,194,36,0.06)' : 'rgba(255,255,255,0.02)',
+                    borderColor: unlocked ? 'rgba(238,194,36,0.2)' : 'rgba(255,255,255,0.06)',
+                    opacity: unlocked ? 1 : 0.4,
+                    filter: unlocked ? 'none' : 'grayscale(1)',
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined text-2xl mb-3"
+                    style={{ fontVariationSettings: "'FILL' 1", color: unlocked ? '#eec224' : 'rgba(165,171,185,0.5)' }}
+                  >
+                    {ach.icon}
+                  </span>
+                  <span className="font-label text-[10px] uppercase tracking-widest text-on-surface mb-1">{ach.label}</span>
+                  <span className="font-label text-[9px] uppercase tracking-widest text-on-surface-variant/50">{ach.desc}</span>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>
 
-      {/* Danger Zone */}
-      <section className="mt-24 pt-16 border-t border-surface-container-high">
-        <button 
-          onClick={() => logout()}
-          className="font-label text-xs text-error uppercase tracking-widest hover:text-error-dim transition-colors flex items-center gap-2 px-4 py-2 border border-error/20 hover:border-error/50 rounded-md"
+      {/* ── Account Actions ── */}
+      <section className="pt-12 border-t border-surface-container-high flex flex-col sm:flex-row gap-4 items-start">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 font-label text-xs uppercase tracking-widest px-5 py-3 transition-all duration-150"
+          style={{ border: '1px solid rgba(237,127,100,0.3)', color: '#ed7f64' }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(237,127,100,0.06)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
         >
-          <span className="material-symbols-outlined text-sm">logout</span>
-          Terminate Session
+          <LogOut size={14} />
+          Sign Out
         </button>
+        {displayUser?.id && (
+          <p className="font-label text-[9px] uppercase tracking-widest text-on-surface-variant/30 self-center">
+            ID: {displayUser.id}
+          </p>
+        )}
       </section>
     </main>
   );

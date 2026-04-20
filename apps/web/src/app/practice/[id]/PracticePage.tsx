@@ -2,26 +2,20 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, unwrapApiResponse } from '@/lib/api';
 import { toast } from 'sonner';
 import { useInterval } from '@/hooks/useInterval';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useAuthStore } from '@/store/useAuthStore';
-
-interface Passage {
-  id: string;
-  title: string;
-  content: string;
-  wordCount: number;
-}
+import type { Passage } from '@/lib/types';
 
 export default function PracticeEnginePage() {
   const params = useParams();
   const router = useRouter();
   const passageId = params.id as string;
   const { isGuest, isAuthenticated } = useAuthStore();
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
 
-  useEffect(() => { setHydrated(true); }, []);
   useEffect(() => {
     if (hydrated && !isAuthenticated) router.push('/login');
   }, [hydrated, isAuthenticated, router]);
@@ -46,9 +40,11 @@ export default function PracticeEnginePage() {
       // Guest mode: fetch from API read-only (no auth needed for passages)
       try {
         const res = await api.get(`/passages/${passageId}`);
-        const data = res.data.data;
-        setPassage(data);
-        setWords(data.content.split(/\s+/));
+        const data = unwrapApiResponse<Passage>(res.data);
+        if (data) {
+          setPassage(data);
+          setWords(data.content.split(/\s+/));
+        }
       } catch {
         toast.error('Failed to load passage.');
       } finally {
@@ -66,7 +62,8 @@ export default function PracticeEnginePage() {
     }
     try {
       const res = await api.post('/practice/start', { passageId });
-      setSessionId(res.data.data.id);
+      const data = unwrapApiResponse<{ id: string }>(res.data);
+      setSessionId(data?.id || null);
       setIsPlaying(true);
     } catch {
       toast.error('Failed to start session. Please try again.');

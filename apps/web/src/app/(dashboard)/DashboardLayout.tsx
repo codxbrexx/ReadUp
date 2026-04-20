@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -13,11 +14,7 @@ export default function DashboardLayout({
   const { user, isAuthenticated, isGuest, logout } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (hydrated && !isAuthenticated) {
@@ -37,8 +34,11 @@ export default function DashboardLayout({
     return (
       <Link
         href={href}
-        className="font-label uppercase tracking-widest text-[11px] font-bold transition-colors duration-150 px-2 py-1"
-        style={{ color: isActive ? '#eec224' : 'rgba(165,171,185,0.7)' }}
+        className="font-label uppercase tracking-widest text-[11px] font-bold transition-colors duration-150 px-2 py-1 border-b-2"
+        style={{
+          color: isActive ? '#eec224' : 'rgba(165,171,185,0.7)',
+          borderColor: isActive ? '#eec224' : 'transparent',
+        }}
       >
         {label}
       </Link>

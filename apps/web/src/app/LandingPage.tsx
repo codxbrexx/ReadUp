@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useHydrated } from '@/hooks/useHydrated';
 import { motion } from 'framer-motion';
 import { BookOpen, ArrowRight, Zap, BarChart2, BookMarked, UserX } from 'lucide-react';
 
@@ -33,12 +34,7 @@ const FEATURES = [
 export default function LandingPage() {
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
-  const [hydrated, setHydrated] = useState(false);
-
-  // After hydration: if already logged in, send straight to dashboard
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (hydrated && isAuthenticated) {

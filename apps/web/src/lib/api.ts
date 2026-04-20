@@ -31,3 +31,11 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export function unwrapApiResponse<T>(payload: T | { data: T } | null | undefined): T | null {
+  if (payload == null) return null;
+  if (typeof payload === 'object' && 'data' in payload) {
+    return payload.data;
+  }
+  return payload;
+}
