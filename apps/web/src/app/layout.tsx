@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Newsreader } from 'next/font/google';
 import './globals.css';
 import { cn } from "@/lib/utils";
+import { Toaster } from 'sonner';
 
 const inter = Inter({subsets:['latin'], variable:'--font-label'});
 
@@ -30,6 +31,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col antialiased selection:bg-primary selection:text-on-primary">
         {children}
+        <Toaster position="top-right" theme="dark" />
       </body>
     </html>
   );
