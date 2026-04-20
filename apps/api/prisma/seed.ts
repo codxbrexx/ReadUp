@@ -63,6 +63,26 @@ async function main() {
     }
   }
 
+  // Create an Admin user
+  const adminEmail = 'admin@readup.local';
+  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
+  
+  if (!existingAdmin) {
+    // We can't easily import bcrypt at the top level without causing build issues if the dependency isn't in scope of seed.ts directly,
+    // so we'll just require it inline since this is a local seed file.
+    const bcrypt = require('bcrypt');
+    const passwordHash = await bcrypt.hash('admin123', 10);
+    
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        name: 'Super Admin',
+        passwordHash,
+        role: 'ADMIN',
+      }
+    });
+  }
+
   console.log(`Seeding finished.`);
 }
 

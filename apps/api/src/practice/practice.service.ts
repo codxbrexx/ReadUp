@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProgressService } from '../progress/progress.service';
 
 @Injectable()
 export class PracticeService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private progressService: ProgressService,
+  ) {}
 
   async startSession(userId: string, passageId: string) {
     const passage = await this.prisma.passage.findUnique({ where: { id: passageId } });
@@ -32,13 +36,21 @@ export class PracticeService {
     // Calculate WPM
     const wpm = durationMinutes > 0 ? Math.round(session.passage.wordCount / durationMinutes) : 0;
 
-    return this.prisma.practiceSession.update({
+    // Default accuracy for now (can be updated when we merge quiz scores)
+    const accuracy = 100;
+
+    const updatedSession = await this.prisma.practiceSession.update({
       where: { id: sessionId },
       data: {
         endTime,
         wordsPerMinute: wpm,
       },
     });
+
+    // Update global progress asynchronously (fire and forget)
+    this.progressService.updateProgress(userId, session.passage.levelId, wpm, accuracy).catch(console.error);
+
+    return updatedSession;
   }
 
   async getUserSessions(userId: string) {
