@@ -28,10 +28,16 @@ interface NormalizedSavedWord {
   word: VocabularyWord;
 }
 
+function isSavedVocabularyEntry(
+  entry: SavedVocabularyEntry | VocabularyWord
+): entry is SavedVocabularyEntry {
+  return 'word' in entry;
+}
+
 function normalizeSavedWords(payload: SavedVocabularyEntry[] | VocabularyWord[]): NormalizedSavedWord[] {
   return payload
     .map((entry) => {
-      if ('word' in entry && entry.word) {
+      if (isSavedVocabularyEntry(entry) && entry.word) {
         return {
           id: entry.id,
           savedAt: entry.savedAt || entry.createdAt,
@@ -44,7 +50,7 @@ function normalizeSavedWords(payload: SavedVocabularyEntry[] | VocabularyWord[])
         id: entry.id,
         savedAt: entry.createdAt,
         reviewCount: 0,
-        word: entry,
+        word: entry as VocabularyWord,
       };
     })
     .filter((entry) => entry.word?.id);
@@ -151,7 +157,8 @@ export default function VaultPage() {
             {filtered.map((savedWord, i) => {
               const word = savedWord.word;
               if (!word) return null;
-              const posColor = PARTS_OF_SPEECH_COLOR[word.partOfSpeech?.toLowerCase()] || PARTS_OF_SPEECH_COLOR.default;
+              const partOfSpeechKey = word.partOfSpeech?.toLowerCase() || 'default';
+              const posColor = PARTS_OF_SPEECH_COLOR[partOfSpeechKey] || PARTS_OF_SPEECH_COLOR.default;
 
               return (
                 <motion.div

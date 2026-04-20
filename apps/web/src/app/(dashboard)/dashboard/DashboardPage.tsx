@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api, unwrapApiResponse } from '@/lib/api';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/useAuthStore';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 import { LevelBadge } from '@/components/ui';
 import { usePassages } from '@/hooks/usePassages';
 import type { Passage, ReadingLevel } from '@/lib/types';
@@ -18,9 +18,13 @@ const GUEST_PASSAGES: Passage[] = [
   { id: 'demo-3', title: 'The Science of Memory', content: 'Memory is not a recording device. Every time we recall a memory, we subtly alter it - a phenomenon psychologists call reconsolidation. This has profound implications for learning: repetition spaced over time is far more effective than cramming.', wordCount: 540, levelId: 'guest-b2', level: { id: 'guest-b2', name: 'B2', order: 3, description: 'Upper intermediate reader' } },
 ];
 
-const cardVariants = {
+const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
-  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4, ease: 'easeOut' } }),
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.08, duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+  }),
 };
 
 export default function DashboardPage() {

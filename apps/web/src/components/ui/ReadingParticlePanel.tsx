@@ -38,6 +38,7 @@ export function ReadingParticlePanel() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const context = ctx;
 
     const { width, height } = dimensions;
 
@@ -94,17 +95,17 @@ export function ReadingParticlePanel() {
     let t = 0;
 
     function draw() {
-      ctx.clearRect(0, 0, width, height);
+      context.clearRect(0, 0, width, height);
 
       // Draw the spine (center line)
       const cx = width * 0.5;
-      const gradient = ctx.createLinearGradient(cx, height * 0.05, cx, height * 0.95);
+      const gradient = context.createLinearGradient(cx, height * 0.05, cx, height * 0.95);
       gradient.addColorStop(0, 'rgba(238,194,36,0)');
       gradient.addColorStop(0.3, 'rgba(238,194,36,0.18)');
       gradient.addColorStop(0.7, 'rgba(238,194,36,0.18)');
       gradient.addColorStop(1, 'rgba(238,194,36,0)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(cx - 1, height * 0.05, 2, height * 0.9);
+      context.fillStyle = gradient;
+      context.fillRect(cx - 1, height * 0.05, 2, height * 0.9);
 
       // Animate text-line particles
       particles.forEach((p) => {
@@ -115,8 +116,8 @@ export function ReadingParticlePanel() {
         const g = Math.round(194 * goldMix + 229 * (1 - goldMix));
         const b = Math.round(36 * goldMix + 245 * (1 - goldMix));
 
-        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
-        ctx.fillRect(p.x + Math.sin(t * 0.3 + p.phase) * p.drift, p.y, p.width, p.height);
+        context.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        context.fillRect(p.x + Math.sin(t * 0.3 + p.phase) * p.drift, p.y, p.width, p.height);
       });
 
       // Animate floating gold dots
@@ -126,10 +127,10 @@ export function ReadingParticlePanel() {
         if (d.y < -5) { d.y = height + 5; d.x = Math.random() * width; }
         if (d.x < 0 || d.x > width) d.vx *= -1;
 
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(238,194,36,${d.opacity})`;
-        ctx.fill();
+        context.beginPath();
+        context.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        context.fillStyle = `rgba(238,194,36,${d.opacity})`;
+        context.fill();
       });
 
       t += 0.012;

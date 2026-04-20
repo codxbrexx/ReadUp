@@ -1,12 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { AuthUser } from '@/lib/types';
 
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
+export type User = AuthUser;
 
 interface AuthState {
   user: User | null;
