@@ -3,25 +3,36 @@
 import Link from 'next/link';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, isAuthenticated, isGuest, logout } = useAuthStore();
   const router = useRouter();
+  // Wait for Zustand persist to rehydrate from localStorage before checking auth
+  const [hydrated, setHydrated] = useState(false);
 
-  // Protect Dashboard routes
   useEffect(() => {
-    if (!isAuthenticated) {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) {
       router.push('/login');
     }
-  }, [isAuthenticated, router]);
+  }, [hydrated, isAuthenticated, router]);
 
-  if (!isAuthenticated) return null; // Avoid flashing content before redirect
-  
+  // Show nothing while we wait for localStorage to rehydrate
+  if (!hydrated || !isAuthenticated) return null;
+
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+  };
+
   return (
     <div className="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased selection:bg-primary/30 selection:text-primary">
       {/* TopNavBar */}
@@ -30,24 +41,66 @@ export default function DashboardLayout({
           <div className="flex items-center gap-8">
             <Link href="/" className="text-xl font-black tracking-tighter text-[#eec224] font-label">READUP</Link>
             <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Practice</Link>
-              <Link href="/statistics" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Statistics</Link>
-              <Link href="/vault" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Vault</Link>
+              <Link href="/" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Practice</Link>
+              {!isGuest && (
+                <>
+                  <Link href="/statistics" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Statistics</Link>
+                  <Link href="/vault" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Vault</Link>
+                </>
+              )}
             </div>
           </div>
-          
-          <div className="flex items-center gap-6">
-            <span className="font-label text-[11px] font-bold text-[#eec224] tracking-widest uppercase">Lvl {user?.role === 'ADMIN' ? 'MAX' : '1'}</span>
-            <span className="font-label text-[11px] font-bold text-on-surface-variant tracking-widest uppercase hidden sm:inline-block">User: {user?.name.split(' ')[0]}</span>
-            
-            <Link href="/profile">
-              <button 
-                className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-1"
-                title="Profile"
-              >
-                <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_circle</span>
-              </button>
-            </Link>
+
+          <div className="flex items-center gap-4">
+            {isGuest ? (
+              /* Guest banner */
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-label text-[10px] uppercase tracking-widest px-2 py-1"
+                  style={{ background: 'rgba(165,171,185,0.08)', border: '1px solid rgba(165,171,185,0.15)', color: 'rgba(165,171,185,0.55)' }}
+                >
+                  Guest
+                </span>
+                <Link
+                  href="/register"
+                  className="font-label text-[11px] font-bold uppercase tracking-widest py-1.5 px-3 transition-all duration-150"
+                  style={{ background: 'linear-gradient(135deg,#eec224,#f59e0b)', color: '#0c0e12' }}
+                >
+                  Sign Up
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="font-label text-[10px] uppercase tracking-widest text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 px-2 py-1"
+                >
+                  Exit
+                </button>
+              </div>
+            ) : (
+              /* Authenticated user */
+              <>
+                <span className="font-label text-[11px] font-bold text-[#eec224] tracking-widest uppercase">
+                  Lvl {user?.role === 'ADMIN' ? 'MAX' : '1'}
+                </span>
+                <span className="font-label text-[11px] font-bold text-on-surface-variant tracking-widest uppercase hidden sm:inline-block">
+                  {user?.name?.split(' ')[0]}
+                </span>
+                <Link href="/profile">
+                  <button
+                    className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-1"
+                    title="Profile"
+                  >
+                    <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_circle</span>
+                  </button>
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="font-label text-[10px] uppercase tracking-widest text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150"
+                  title="Log out"
+                >
+                  <span className="material-symbols-outlined text-lg">logout</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -56,7 +109,7 @@ export default function DashboardLayout({
         {children}
       </main>
 
-      {/* Footer Minimal */}
+      {/* Footer */}
       <footer className="border-t border-surface-container-low bg-surface py-12 px-8 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <span className="text-lg font-black tracking-tighter text-on-surface font-label opacity-50">READUP</span>
