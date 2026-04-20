@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, ArrowRight, BookOpen } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, BookOpen, UserX } from 'lucide-react';
 import { ReadingParticlePanel } from '@/components/ui/reading-particle-panel';
 
 const loginSchema = z.object({
@@ -23,6 +23,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const setLogin = useAuthStore((state) => state.login);
+  const loginAsGuest = useAuthStore((state) => state.loginAsGuest);
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isBtnHovered, setIsBtnHovered] = useState(false);
@@ -34,6 +35,12 @@ export default function LoginPage() {
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
   });
+
+  const handleGuestAccess = () => {
+    loginAsGuest();
+    toast.success('Browsing as guest — sign up to save progress');
+    router.push('/');
+  };
 
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
@@ -60,7 +67,6 @@ export default function LoginPage() {
         style={{
           background: '#0c0e12',
           border: '1px solid rgba(238,194,36,0.1)',
-          boxShadow: '0 0 80px rgba(238,194,36,0.06), 0 24px 64px rgba(0,0,0,0.5)',
         }}
       >
         <div
@@ -306,9 +312,53 @@ export default function LoginPage() {
               </div>
             </form>
 
+            {/* Guest access */}
+            <div className="relative flex items-center mt-6 mb-1">
+              <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+              <span
+                className="mx-4 font-label text-[0.6rem] uppercase tracking-widest"
+                style={{ color: 'rgba(165,171,185,0.3)' }}
+              >
+                or
+              </span>
+              <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGuestAccess}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 font-label text-xs uppercase tracking-widest transition-all duration-200 group"
+              style={{
+                background: 'transparent',
+                border: '1px solid rgba(255,255,255,0.07)',
+                color: 'rgba(165,171,185,0.5)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(165,171,185,0.2)';
+                e.currentTarget.style.color = 'rgba(165,171,185,0.75)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)';
+                e.currentTarget.style.color = 'rgba(165,171,185,0.5)';
+              }}
+            >
+              <UserX size={13} />
+              Continue as Guest
+              <span
+                className="font-label text-[0.55rem] uppercase tracking-wider px-1.5 py-0.5 ml-1"
+                style={{
+                  background: 'rgba(165,171,185,0.08)',
+                  border: '1px solid rgba(165,171,185,0.12)',
+                  color: 'rgba(165,171,185,0.4)',
+                }}
+              >
+                limited
+              </span>
+            </button>
+
             {/* Footer */}
             <p
-              className="font-label text-xs text-center mt-8"
+              className="font-label text-xs text-center mt-5"
               style={{ color: 'rgba(165,171,185,0.45)' }}
             >
               Don&apos;t have an account?{' '}
