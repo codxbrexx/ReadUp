@@ -1,10 +1,13 @@
+// Root layout — entry shell rendered by Next.js for every route.
+// Font loading, global metadata, and Toaster live here.
+// See: https://nextjs.org/docs/app/api-reference/file-conventions/layout
 import type { Metadata } from 'next';
 import { Inter, Newsreader } from 'next/font/google';
 import './globals.css';
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
 import { Toaster } from 'sonner';
 
-const inter = Inter({subsets:['latin'], variable:'--font-label'});
+const inter = Inter({ subsets: ['latin'], variable: '--font-label' });
 
 const newsreader = Newsreader({
   variable: '--font-headline',
@@ -15,8 +18,7 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   title: 'ReadUp — English Reading Practice',
-  description:
-    'Improve your English reading speed, comprehension, and vocabulary.',
+  description: 'Improve your English reading speed, comprehension, and vocabulary.',
 };
 
 export default function RootLayout({
@@ -25,9 +27,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("h-full dark", inter.variable, newsreader.variable)}>
+    <html lang="en" className={cn('h-full dark', inter.variable, newsreader.variable)}>
       <head>
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body className="min-h-full flex flex-col antialiased selection:bg-primary selection:text-on-primary">
         {children}
