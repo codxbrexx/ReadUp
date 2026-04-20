@@ -31,8 +31,8 @@ export default function DashboardLayout({
             <Link href="/" className="text-xl font-black tracking-tighter text-[#eec224] font-label">READUP</Link>
             <div className="hidden md:flex items-center gap-6">
               <Link href="/" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Practice</Link>
-              <Link href="#" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Statistics</Link>
-              <Link href="#" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Vault</Link>
+              <Link href="/statistics" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Statistics</Link>
+              <Link href="/vault" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 hover:bg-[#1b2029] hover:text-[#eec224] px-2 py-1">Vault</Link>
             </div>
           </div>
           
