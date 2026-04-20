@@ -41,8 +41,8 @@ model Passage {
   title               String
   content             String
   levelId             String
-  estimatedReadingTime Int
-  difficultyTag       String
+  wordCount           Int       @default(0)
+  difficultyScore     Float     @default(0)
   published           Boolean   @default(false)
   createdAt           DateTime  @default(now())
 
@@ -65,11 +65,9 @@ model PracticeSession {
   id                String   @id @default(cuid())
   userId            String
   passageId         String
-  startTime         DateTime
+  startTime         DateTime @default(now())
   endTime           DateTime?
-  speedSetting      Int
-  totalWords        Int
-  readingTime       Int?
+  wordsPerMinute    Int?
   accuracyScore     Float?
   comprehensionScore Float?
 
