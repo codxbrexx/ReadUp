@@ -19,7 +19,8 @@ export function ReadingParticlePanel() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return;
 
     const observer = new ResizeObserver((entries) => {
       const { width, height } = entries[0].contentRect;
@@ -27,7 +28,7 @@ export function ReadingParticlePanel() {
       canvas.height = height;
       setDimensions({ width, height });
     });
-    observer.observe(canvas.parentElement as Element);
+    observer.observe(parent);
     return () => observer.disconnect();
   }, []);
 

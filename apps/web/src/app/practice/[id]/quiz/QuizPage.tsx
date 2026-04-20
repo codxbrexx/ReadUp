@@ -16,12 +16,13 @@ export default function QuizPage() {
   const passageId = params.id as string;
   const { isAuthenticated, isGuest } = useAuthStore();
   const hydrated = useHydrated();
+  const canAccessQuiz = hydrated && isAuthenticated && !isGuest;
 
   useEffect(() => {
-    if (hydrated && !isAuthenticated) router.push('/login');
+    if (hydrated && !isAuthenticated) router.replace('/login');
     if (hydrated && isGuest) {
       toast.info('Create an account to take the comprehension quiz');
-      router.push('/register');
+      router.replace('/register');
     }
   }, [hydrated, isAuthenticated, isGuest, router]);
 
@@ -34,7 +35,10 @@ export default function QuizPage() {
   const [currentQ, setCurrentQ] = useState(0);
 
   useEffect(() => {
-    if (!passageId) return;
+    if (!canAccessQuiz || !passageId) return;
+
+    let isMounted = true;
+
     const fetchQuiz = async () => {
       try {
         const res = await api.get(`/quiz/passage/${passageId}`);
@@ -44,15 +48,26 @@ export default function QuizPage() {
           : Array.isArray(res.data?.questions)
           ? res.data.questions
           : [];
-        setQuestions(qs);
+        if (isMounted) {
+          setQuestions(qs);
+        }
       } catch {
-        toast.error('Failed to load quiz questions');
+        if (isMounted) {
+          toast.error('Failed to load quiz questions');
+        }
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchQuiz();
-  }, [passageId]);
+
+    void fetchQuiz();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [canAccessQuiz, passageId]);
 
   const handleSelect = (questionId: string, optionIndex: number) => {
     setAnswers((prev) => ({ ...prev, [questionId]: optionIndex }));

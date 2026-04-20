@@ -17,7 +17,9 @@ export default function PracticeEnginePage() {
   const hydrated = useHydrated();
 
   useEffect(() => {
-    if (hydrated && !isAuthenticated) router.push('/login');
+    if (hydrated && !isAuthenticated) {
+      router.replace('/login');
+    }
   }, [hydrated, isAuthenticated, router]);
 
   const [passage, setPassage] = useState<Passage | null>(null);
@@ -36,23 +38,35 @@ export default function PracticeEnginePage() {
   const activeWordRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    if (!hydrated || !isAuthenticated || !passageId) return;
+
+    let isMounted = true;
+
     const fetchPassage = async () => {
-      // Guest mode: fetch from API read-only (no auth needed for passages)
       try {
         const res = await api.get(`/passages/${passageId}`);
         const data = unwrapApiResponse<Passage>(res.data);
-        if (data) {
+        if (isMounted && data) {
           setPassage(data);
           setWords(data.content.split(/\s+/));
         }
       } catch {
-        toast.error('Failed to load passage.');
+        if (isMounted) {
+          toast.error('Failed to load passage.');
+        }
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
-    if (passageId) fetchPassage();
-  }, [passageId]);
+
+    void fetchPassage();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [hydrated, isAuthenticated, passageId]);
 
   const handleStartSession = async () => {
     if (isGuest) {

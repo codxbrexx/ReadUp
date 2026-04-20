@@ -18,7 +18,7 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (hydrated && !isAuthenticated) {
-      router.push('/login');
+      router.replace('/login');
     }
   }, [hydrated, isAuthenticated, router]);
 
@@ -26,7 +26,7 @@ export default function DashboardLayout({
 
   const handleLogout = () => {
     logout();
-    router.push('/');
+    router.replace('/');
   };
 
   const navLink = (href: string, label: string) => {

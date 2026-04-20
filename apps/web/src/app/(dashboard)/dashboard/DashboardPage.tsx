@@ -31,7 +31,10 @@ export default function DashboardPage() {
   const { isGuest } = useAuthStore();
   const [selectedLevelId, setSelectedLevelId] = useState<string>('');
   const [levels, setLevels] = useState<ReadingLevel[]>([]);
-  const { passages: apiPassages, isLoading, error } = usePassages(selectedLevelId || undefined);
+  const { passages: apiPassages, isLoading, error } = usePassages({
+    levelId: selectedLevelId || undefined,
+    enabled: !isGuest,
+  });
 
   useEffect(() => {
     if (isGuest) {
@@ -63,7 +66,14 @@ export default function DashboardPage() {
     : passages;
   const levelMap = new Map(levels.map((level) => [level.id, level]));
   const levelOptions = isGuest
-    ? GUEST_PASSAGES.map((passage) => passage.level).filter((level): level is ReadingLevel => Boolean(level))
+    ? Array.from(
+        new Map(
+          GUEST_PASSAGES
+            .map((passage) => passage.level)
+            .filter((level): level is ReadingLevel => Boolean(level))
+            .map((level) => [level.id, level])
+        ).values()
+      )
     : levels;
 
   return (

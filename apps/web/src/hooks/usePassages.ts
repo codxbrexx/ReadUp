@@ -10,12 +10,20 @@ interface UsePassagesResult {
   error: string | null;
 }
 
-export function usePassages(levelId?: string): UsePassagesResult {
+interface UsePassagesOptions {
+  levelId?: string;
+  enabled?: boolean;
+}
+
+export function usePassages(options: UsePassagesOptions = {}): UsePassagesResult {
+  const { levelId, enabled = true } = options;
   const [passages, setPassages] = useState<Passage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
+
     let isMounted = true;
 
     async function fetchPassages() {
@@ -48,7 +56,11 @@ export function usePassages(levelId?: string): UsePassagesResult {
     return () => {
       isMounted = false;
     };
-  }, [levelId]);
+  }, [enabled, levelId]);
 
-  return { passages, isLoading, error };
+  return {
+    passages: enabled ? passages : [],
+    isLoading: enabled ? isLoading : false,
+    error: enabled ? error : null,
+  };
 }
