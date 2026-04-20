@@ -1,0 +1,14 @@
+{
+  "name": "@readup/reading-engine",
+  "version": "0.0.1",
+  "private": true,
+  "main": "index.ts",
+  "types": "index.ts",
+  "dependencies": {
+    "@readup/types": "*"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "jest"
+  }
+}
