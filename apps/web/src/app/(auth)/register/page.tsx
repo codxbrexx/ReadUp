@@ -149,7 +149,6 @@ export default function RegisterPage() {
         style={{
           background: '#0c0e12',
           border: '1px solid rgba(238,194,36,0.1)',
-          boxShadow: '0 0 80px rgba(238,194,36,0.06), 0 24px 64px rgba(0,0,0,0.5)',
         }}
       >
         <div

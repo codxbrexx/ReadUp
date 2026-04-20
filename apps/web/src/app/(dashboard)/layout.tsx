@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function DashboardLayout({
@@ -12,7 +12,7 @@ export default function DashboardLayout({
 }) {
   const { user, isAuthenticated, isGuest, logout } = useAuthStore();
   const router = useRouter();
-  // Wait for Zustand persist to rehydrate from localStorage before checking auth
+  const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -25,27 +25,41 @@ export default function DashboardLayout({
     }
   }, [hydrated, isAuthenticated, router]);
 
-  // Show nothing while we wait for localStorage to rehydrate
   if (!hydrated || !isAuthenticated) return null;
 
   const handleLogout = () => {
     logout();
-    router.push('/login');
+    router.push('/');
+  };
+
+  const navLink = (href: string, label: string) => {
+    const isActive = pathname === href;
+    return (
+      <Link
+        href={href}
+        className="font-label uppercase tracking-widest text-[11px] font-bold transition-colors duration-150 px-2 py-1"
+        style={{ color: isActive ? '#eec224' : 'rgba(165,171,185,0.7)' }}
+      >
+        {label}
+      </Link>
+    );
   };
 
   return (
     <div className="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased selection:bg-primary/30 selection:text-primary">
       {/* TopNavBar */}
-      <nav className="bg-[#0c0e12] w-full px-8 py-4 sticky top-0 z-50 border-b border-surface-container-low/50 backdrop-blur-md bg-opacity-90">
+      <nav className="bg-[#0c0e12] w-full px-8 py-4 sticky top-0 z-50 border-b border-surface-container-low/50">
         <div className="flex justify-between items-center max-w-[1440px] mx-auto">
           <div className="flex items-center gap-8">
-            <Link href="/" className="text-xl font-black tracking-tighter text-[#eec224] font-label">READUP</Link>
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Practice</Link>
+            <Link href="/" className="text-xl font-black tracking-tighter text-[#eec224] font-label">
+              READUP
+            </Link>
+            <div className="hidden md:flex items-center gap-2">
+              {navLink('/dashboard', 'Practice')}
               {!isGuest && (
                 <>
-                  <Link href="/statistics" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Statistics</Link>
-                  <Link href="/vault" className="font-label uppercase tracking-widest text-[11px] font-bold text-[#a5abb9] hover:text-[#eec224] transition-colors duration-150 px-2 py-1">Vault</Link>
+                  {navLink('/dashboard/statistics', 'Statistics')}
+                  {navLink('/dashboard/vault', 'Vault')}
                 </>
               )}
             </div>
@@ -53,11 +67,14 @@ export default function DashboardLayout({
 
           <div className="flex items-center gap-4">
             {isGuest ? (
-              /* Guest banner */
               <div className="flex items-center gap-3">
                 <span
                   className="font-label text-[10px] uppercase tracking-widest px-2 py-1"
-                  style={{ background: 'rgba(165,171,185,0.08)', border: '1px solid rgba(165,171,185,0.15)', color: 'rgba(165,171,185,0.55)' }}
+                  style={{
+                    background: 'rgba(165,171,185,0.08)',
+                    border: '1px solid rgba(165,171,185,0.15)',
+                    color: 'rgba(165,171,185,0.55)',
+                  }}
                 >
                   Guest
                 </span>
@@ -70,13 +87,13 @@ export default function DashboardLayout({
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="font-label text-[10px] uppercase tracking-widest text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150 px-2 py-1"
+                  className="font-label text-[10px] uppercase tracking-widest transition-colors duration-150 px-2 py-1"
+                  style={{ color: 'rgba(165,171,185,0.5)' }}
                 >
                   Exit
                 </button>
               </div>
             ) : (
-              /* Authenticated user */
               <>
                 <span className="font-label text-[11px] font-bold text-[#eec224] tracking-widest uppercase">
                   Lvl {user?.role === 'ADMIN' ? 'MAX' : '1'}
@@ -84,17 +101,22 @@ export default function DashboardLayout({
                 <span className="font-label text-[11px] font-bold text-on-surface-variant tracking-widest uppercase hidden sm:inline-block">
                   {user?.name?.split(' ')[0]}
                 </span>
-                <Link href="/profile">
+                <Link href="/dashboard/profile">
                   <button
                     className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-1"
                     title="Profile"
                   >
-                    <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_circle</span>
+                    <span
+                      className="material-symbols-outlined text-2xl"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      account_circle
+                    </span>
                   </button>
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="font-label text-[10px] uppercase tracking-widest text-[#a5abb9] hover:text-[#e0e5f5] transition-colors duration-150"
+                  className="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-1"
                   title="Log out"
                 >
                   <span className="material-symbols-outlined text-lg">logout</span>
@@ -105,18 +127,23 @@ export default function DashboardLayout({
         </div>
       </nav>
 
-      <main className="flex-grow flex flex-col">
-        {children}
-      </main>
+      <main className="flex-grow flex flex-col">{children}</main>
 
-      {/* Footer */}
       <footer className="border-t border-surface-container-low bg-surface py-12 px-8 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <span className="text-lg font-black tracking-tighter text-on-surface font-label opacity-50">READUP</span>
+          <Link href="/" className="text-lg font-black tracking-tighter text-on-surface font-label opacity-50 hover:opacity-100 transition-opacity">
+            READUP
+          </Link>
           <div className="flex gap-6">
-            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">Terms</a>
-            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy</a>
-            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">Contact</a>
+            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">
+              Terms
+            </a>
+            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">
+              Privacy
+            </a>
+            <a className="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors" href="#">
+              Contact
+            </a>
           </div>
         </div>
       </footer>

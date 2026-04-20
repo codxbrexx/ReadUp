@@ -39,7 +39,7 @@ export default function LoginPage() {
   const handleGuestAccess = () => {
     loginAsGuest();
     toast.success('Browsing as guest — sign up to save progress');
-    router.push('/');
+    router.push('/dashboard');
   };
 
   const onSubmit = async (data: LoginForm) => {
@@ -49,7 +49,7 @@ export default function LoginPage() {
       const { user, access_token } = response.data;
       setLogin(user, access_token);
       toast.success('Welcome back! Redirecting…');
-      router.push('/');
+      router.push('/dashboard');
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Failed to login');
     } finally {

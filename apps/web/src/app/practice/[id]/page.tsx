@@ -18,7 +18,13 @@ export default function PracticeEnginePage() {
   const params = useParams();
   const router = useRouter();
   const passageId = params.id as string;
-  const { isGuest } = useAuthStore();
+  const { isGuest, isAuthenticated } = useAuthStore();
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => { setHydrated(true); }, []);
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) router.push('/login');
+  }, [hydrated, isAuthenticated, router]);
 
   const [passage, setPassage] = useState<Passage | null>(null);
   const [words, setWords] = useState<string[]>([]);
@@ -161,7 +167,7 @@ export default function PracticeEnginePage() {
             </div>
           </div>
           <button
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/dashboard')}
             className="text-on-surface-variant hover:text-error transition-colors flex items-center justify-center p-1"
             title="Exit Practice"
           >
