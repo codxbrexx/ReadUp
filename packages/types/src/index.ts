@@ -25,8 +25,6 @@ export interface ApiError {
   timestamp: IsoDate;
 }
 
-// ── Users ────────────────────────────────────────────────────────────────
-
 export interface UserProfile {
   id: string;
   email: string;
@@ -50,8 +48,6 @@ export interface UpdateProfileRequest {
   levelSlug?: LevelSlug;
   completeOnboarding?: boolean;
 }
-
-// ── Library ──────────────────────────────────────────────────────────────
 
 export interface ReadingLevel {
   slug: LevelSlug;
@@ -98,8 +94,6 @@ export interface PassageQuery {
   pageSize?: number;
 }
 
-// ── Quiz ─────────────────────────────────────────────────────────────────
-
 export interface QuizQuestion {
   id: string;
   prompt: string;
@@ -127,8 +121,6 @@ export interface QuizGrade {
   comprehension: number;
   answers: GradedAnswer[];
 }
-
-// ── Practice ─────────────────────────────────────────────────────────────
 
 export interface StartSessionRequest {
   passageId: string;
@@ -167,8 +159,6 @@ export interface SessionResult {
   /** Present when the recommendation is LEVEL_UP. */
   nextLevel: ReadingLevel | null;
 }
-
-// ── Progress ─────────────────────────────────────────────────────────────
 
 export interface ProgressSummary {
   totalSessions: number;
@@ -213,8 +203,6 @@ export interface ProgressOverview {
   recommendation: Recommendation;
 }
 
-// ── Vocabulary ───────────────────────────────────────────────────────────
-
 export interface DictionaryWord extends GlossaryEntry {
   cefr: CefrLevel | null;
 }
@@ -242,8 +230,6 @@ export interface SaveWordRequest {
 export interface ReviewRequest {
   correct: boolean;
 }
-
-// ── Admin ────────────────────────────────────────────────────────────────
 
 export interface AdminStats {
   users: number;
