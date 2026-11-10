@@ -94,6 +94,20 @@ describe('recommendNextStep', () => {
     ).toBe('KEEP_GOING');
   });
 
+  it('builds a speed-up on the measured speed when it is above the training pace', () => {
+    expect(recommendNextStep({ ...base, currentTargetWpm: 150, recentAtLevel: [{ wpm: 300, comprehension: 90 }] })).toMatchObject({
+      type: 'SPEED_UP',
+      targetWpm: 330,
+    });
+  });
+
+  it('builds a slow-down on the measured speed when it is below the training pace', () => {
+    expect(recommendNextStep({ ...base, recentAtLevel: [{ wpm: 120, comprehension: 40 }] })).toMatchObject({
+      type: 'SLOW_DOWN',
+      targetWpm: 110,
+    });
+  });
+
   it('keeps going for middling comprehension', () => {
     expect(recommendNextStep({ ...base, recentAtLevel: [{ wpm: 150, comprehension: 70 }] }).type).toBe('KEEP_GOING');
   });

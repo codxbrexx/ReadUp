@@ -1,4 +1,5 @@
 export const MIN_TARGET_WPM = 60;
+export const DEFAULT_TARGET_WPM = 150;
 export const MAX_TARGET_WPM = 1_000;
 export const COMPREHENSION_FLOOR = 60;
 export const COMPREHENSION_GOAL = 80;
@@ -35,7 +36,9 @@ const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / va
 
 /**
  * Deterministic next-step advice. Comprehension always wins over speed: a reader who did
- * not understand the text is never told to go faster.
+ * not understand the text is never told to go faster. Pace changes start from what the
+ * reader just did, so a fast measured read raises the target and a struggling one lowers it,
+ * and a speed-up never lowers the target (nor a slow-down raise it).
  */
 export function recommendNextStep(input: RecommendationInput): Recommendation {
   const { recentAtLevel, currentTargetWpm, benchmarkWpm, hasHigherLevel } = input;
@@ -47,7 +50,7 @@ export function recommendNextStep(input: RecommendationInput): Recommendation {
   }
 
   if (latest.comprehension < COMPREHENSION_FLOOR) {
-    const slower = clampTargetWpm(target * 0.9);
+    const slower = clampTargetWpm(Math.min(target, latest.wpm) * 0.9);
     return {
       type: 'SLOW_DOWN',
       message: `Comprehension was ${latest.comprehension}%. Slow your pace to ${slower} WPM and focus on meaning.`,
@@ -71,7 +74,7 @@ export function recommendNextStep(input: RecommendationInput): Recommendation {
   }
 
   if (latest.comprehension >= COMPREHENSION_GOAL) {
-    const faster = clampTargetWpm(target * 1.1);
+    const faster = clampTargetWpm(Math.max(target, latest.wpm) * 1.1);
     if (faster > target) {
       return {
         type: 'SPEED_UP',
