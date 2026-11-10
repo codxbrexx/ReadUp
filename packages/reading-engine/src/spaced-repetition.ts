@@ -1,6 +1,6 @@
 export const MIN_BOX = 1;
 export const MAX_BOX = 5;
-/** Days until the next review for boxes 1–5. */
+/** Days until the next review, for boxes 1 to 5. */
 export const REVIEW_INTERVAL_DAYS: readonly number[] = [1, 2, 4, 8, 16];
 
 export interface ReviewSchedule {

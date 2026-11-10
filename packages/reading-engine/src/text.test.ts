@@ -22,7 +22,7 @@ describe('normalizeWord', () => {
   });
 
   it('returns an empty string for pure punctuation', () => {
-    expect(normalizeWord('—')).toBe('');
+    expect(normalizeWord('\u2014')).toBe('');
   });
 });
 
@@ -32,7 +32,7 @@ describe('tokenizeWords / countWords', () => {
   });
 
   it('ignores standalone punctuation', () => {
-    expect(countWords('Wait — what?')).toBe(2);
+    expect(countWords('Wait \u2014 what?')).toBe(2);
   });
 
   it('handles empty text', () => {
@@ -112,7 +112,7 @@ describe('chunkIndexes', () => {
     ]);
   });
 
-  it('clamps the chunk size to 1–3', () => {
+  it('clamps the chunk size to between 1 and 3', () => {
     expect(chunkIndexes(3, 10)).toEqual([[0, 2]]);
     expect(chunkIndexes(2, 0)).toEqual([
       [0, 0],

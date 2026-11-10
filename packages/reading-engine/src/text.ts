@@ -101,7 +101,7 @@ export function segmentText(text: string): SegmentedText {
   return { paragraphs, tokens };
 }
 
-/** Groups token indexes into chunks of `size` (clamped to 1–3) for pacer and flash modes. */
+/** Groups token indexes into chunks of `size` (clamped to between 1 and 3) for pacer and flash modes. */
 export function chunkIndexes(tokenCount: number, size: number): Array<[start: number, end: number]> {
   const chunkSize = Math.min(3, Math.max(1, Math.floor(size)));
   const chunks: Array<[number, number]> = [];
