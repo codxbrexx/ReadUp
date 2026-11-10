@@ -15,7 +15,10 @@
     "test:e2e": "pnpm --filter @readup/reading-engine --filter @readup/types build && firebase emulators:exec --project demo-readup --only auth,firestore \"pnpm --filter @readup/api test:e2e\"",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
-    "format": "prettier --write \"**/*.{ts,tsx,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "deploy:hosting": "pnpm --filter @readup/web build && firebase deploy --only hosting --project readup-b3408",
+    "deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes --project readup-b3408",
+    "deploy:all": "pnpm build && firebase deploy --project readup-b3408"
   },
   "devDependencies": {
     "firebase-tools": "^14.5.0",
