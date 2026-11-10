@@ -10,11 +10,11 @@ export interface TextAnalysis {
   syllableCount: number;
   averageSentenceLength: number;
   averageSyllablesPerWord: number;
-  /** 0–100, higher is easier. */
+  /** 0 to 100, higher is easier. */
   fleschReadingEase: number;
-  /** US school grade, 0–18. */
+  /** US school grade, 0 to 18. */
   fleschKincaidGrade: number;
-  /** Share of words with three or more syllables, 0–1. */
+  /** Share of words with three or more syllables, 0 to 1. */
   complexWordRatio: number;
   cefr: CefrLevel;
   suggestedLevel: LevelSlug;
@@ -35,12 +35,12 @@ export function fleschKincaidGrade(words: number, sentences: number, syllables: 
 }
 
 /**
- * Hybrid CEFR estimate. Sentence/syllable structure (Flesch–Kincaid grade) carries 60 % of
+ * Hybrid CEFR estimate. Sentence and syllable structure (Flesch-Kincaid grade) carries 60 % of
  * the weight and lexical load (share of polysyllabic words) carries 40 %, so neither long
  * sentences of simple words nor short sentences of rare words decide the level alone.
  *
  * Band boundaries were calibrated against the hand-levelled seed library, where the scores
- * cluster as A1 ≤ 3, A2 ≈ 5, B1–B2 ≈ 8–10 and C1–C2 ≥ 11.8.
+ * cluster as A1 at 3 or less, A2 near 5, B1-B2 from 8 to 10 and C1-C2 from 11.8 up.
  */
 export function estimateCefr(grade: number, complexWordRatio: number): CefrLevel {
   const lexicalGrade = clamp(complexWordRatio * 60, 0, 18);
