@@ -2,6 +2,13 @@
 node_modules/
 package-lock.json
 yarn.lock
+blueprint/
+.claude/
+.agents/
+AGENTS.md
+CLAUDE.md
+ONBOARDING.md
+
 
 # Build outputs
 dist/
@@ -53,3 +60,4 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 *-debug.log
+firebase-export-*/

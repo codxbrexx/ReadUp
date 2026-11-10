@@ -8,6 +8,7 @@
   "scripts": {
     "emulators": "firebase emulators:start --project demo-readup --import=./.firebase-data --export-on-exit",
     "seed": "pnpm --filter @readup/api seed",
+    "make-admin": "pnpm --filter @readup/api make-admin",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
