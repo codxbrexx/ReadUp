@@ -13,6 +13,11 @@ export interface AppConfig {
 
 const NODE_ENVS = ['development', 'production', 'test'] as const;
 
+/** Environment values are strings when set; anything else is treated as missing. */
+function readString(raw: unknown): string | undefined {
+  return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : undefined;
+}
+
 function readInt(raw: unknown, name: string, fallback: number): number {
   if (raw === undefined || raw === '') return fallback;
   const value = Number(raw);
@@ -25,24 +30,27 @@ function readInt(raw: unknown, name: string, fallback: number): number {
  * message instead of surfacing later as an obscure Firebase error.
  */
 export function loadConfig(env: Record<string, unknown> = process.env): AppConfig {
-  const nodeEnv = (env.NODE_ENV ?? 'development') as AppConfig['nodeEnv'];
+  const nodeEnv = (readString(env.NODE_ENV) ?? 'development') as AppConfig['nodeEnv'];
   if (!NODE_ENVS.includes(nodeEnv)) throw new Error(`NODE_ENV must be one of ${NODE_ENVS.join(', ')}`);
 
-  const projectId = String(env.FIREBASE_PROJECT_ID ?? '').trim();
+  const projectId = readString(env.FIREBASE_PROJECT_ID);
   if (!projectId) throw new Error('FIREBASE_PROJECT_ID is required');
 
-  const usingEmulator = Boolean(env.FIRESTORE_EMULATOR_HOST || env.FIREBASE_AUTH_EMULATOR_HOST);
+  const usingEmulator = Boolean(
+    readString(env.FIRESTORE_EMULATOR_HOST) ?? readString(env.FIREBASE_AUTH_EMULATOR_HOST),
+  );
   if (nodeEnv === 'production' && usingEmulator) {
     throw new Error('Emulator hosts must not be set when NODE_ENV=production');
   }
 
-  const clientEmail = env.FIREBASE_CLIENT_EMAIL ? String(env.FIREBASE_CLIENT_EMAIL) : undefined;
-  const privateKey = env.FIREBASE_PRIVATE_KEY ? String(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n') : undefined;
+  const clientEmail = readString(env.FIREBASE_CLIENT_EMAIL);
+  // Hosting dashboards usually store the key on one line with literal "\n" sequences.
+  const privateKey = readString(env.FIREBASE_PRIVATE_KEY)?.replace(/\\n/g, '\n');
   if (Boolean(clientEmail) !== Boolean(privateKey)) {
     throw new Error('FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY must be provided together');
   }
 
-  const webOrigins = String(env.WEB_ORIGIN ?? 'http://localhost:3000')
+  const webOrigins = (readString(env.WEB_ORIGIN) ?? 'http://localhost:3000')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
