@@ -27,7 +27,9 @@ export function setupApp(app: INestApplication): AppConfig {
     app,
     new DocumentBuilder()
       .setTitle('ReadUp API')
-      .setDescription('English reading speed and comprehension trainer. Authenticate with a Firebase ID token.')
+      .setDescription(
+        'English reading speed and comprehension trainer. Authenticate with a Firebase ID token.',
+      )
       .setVersion('2.0')
       .addBearerAuth()
       .build(),

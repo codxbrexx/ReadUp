@@ -9,6 +9,7 @@
     "dev": "nest start --watch",
     "start": "node dist/main",
     "seed": "ts-node --transpile-only src/seed/seed.ts",
+    "make-admin": "ts-node --transpile-only src/seed/make-admin.ts",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "type-check": "tsc --noEmit",
     "test": "jest",
