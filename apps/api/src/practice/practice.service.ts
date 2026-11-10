@@ -1,63 +1,137 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { ProgressService } from '../progress/progress.service';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { calculateEffectiveWpm, validateSessionTiming } from '@readup/reading-engine';
+import type { Paginated, PracticeSession, QuizGrade, SessionResult } from '@readup/types';
+import { Timestamp } from 'firebase-admin/firestore';
+import type { AuthUser } from '../common/decorators/auth.decorators';
+import type { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { gradeQuiz } from '../passages/quiz-grading';
+import { buildRecommendation } from '../progress/progress.calculator';
+import { toSample } from '../progress/progress.service';
+import { PassagesRepository } from '../repositories/passages.repository';
+import {
+  type CompletedSessionDoc,
+  type SessionDoc,
+  SessionsRepository,
+  toPracticeSession,
+} from '../repositories/sessions.repository';
+import { UsersService } from '../users/users.service';
+import type { CompleteSessionDto, StartSessionDto } from './practice.dto';
 
 @Injectable()
 export class PracticeService {
   constructor(
-    private prisma: PrismaService,
-    private progressService: ProgressService,
+    private readonly sessions: SessionsRepository,
+    private readonly passages: PassagesRepository,
+    private readonly users: UsersService,
   ) {}
 
-  async startSession(userId: string, passageId: string) {
-    const passage = await this.prisma.passage.findUnique({ where: { id: passageId } });
-    if (!passage) throw new NotFoundException('Passage not found');
+  async start(user: AuthUser, dto: StartSessionDto): Promise<PracticeSession> {
+    const passage = await this.passages.get(dto.passageId);
+    if (!passage?.doc.published) throw new NotFoundException('Passage not found.');
+    await this.users.getOrCreate(user);
 
-    return this.prisma.practiceSession.create({
-      data: {
-        userId,
-        passageId,
-      },
+    const record = await this.sessions.create({
+      userId: user.uid,
+      passageId: passage.id,
+      passageTitle: passage.doc.title,
+      levelSlug: passage.doc.levelSlug,
+      mode: dto.mode,
+      status: 'IN_PROGRESS',
+      targetWpm: dto.mode === 'MEASURE' ? null : (dto.targetWpm ?? null),
+      wordCount: passage.doc.wordCount,
+      startedAt: Timestamp.now(),
+      completedAt: null,
+      activeDurationMs: null,
+      wpm: null,
+      comprehension: null,
+      effectiveWpm: null,
+      correctCount: null,
+      totalQuestions: null,
+      answers: null,
     });
+    return toPracticeSession(record);
   }
 
-  async endSession(sessionId: string, userId: string, endTimeParam?: string) {
-    const session = await this.prisma.practiceSession.findFirst({
-      where: { id: sessionId, userId, endTime: null },
-      include: { passage: true },
-    });
+  /**
+   * Grades the quiz, validates timing against the server clock and stores the result in one
+   * transaction, so a session can never be completed twice or with a forged duration.
+   */
+  async complete(user: AuthUser, sessionId: string, dto: CompleteSessionDto): Promise<SessionResult> {
+    const ref = this.sessions.ref(sessionId);
 
-    if (!session) throw new NotFoundException('Active session not found');
+    const { completed, grade } = await this.sessions.transaction(
+      async (tx): Promise<{ completed: CompletedSessionDoc; grade: QuizGrade }> => {
+        const snapshot = await tx.get(ref);
+        const session = snapshot.data() as SessionDoc | undefined;
+        if (!session || session.userId !== user.uid) throw new NotFoundException('Session not found.');
+        if (session.status === 'COMPLETED') throw new ConflictException('This session is already complete.');
 
-    const endTime = endTimeParam ? new Date(endTimeParam) : new Date();
-    const durationMs = endTime.getTime() - session.startTime.getTime();
-    const durationMinutes = durationMs / 60000;
+        const grade = gradeQuiz(await this.passages.getQuestions(session.passageId), dto.answers);
+        const now = Timestamp.now();
+        const timing = validateSessionTiming({
+          wordCount: session.wordCount,
+          activeMs: dto.activeDurationMs,
+          wallClockMs: now.toMillis() - session.startedAt.toMillis(),
+        });
+        if (!timing.valid) throw new UnprocessableEntityException(timing.reason);
 
-    // Calculate WPM
-    const wpm = durationMinutes > 0 ? Math.round(session.passage.wordCount / durationMinutes) : 0;
-
-    // Default accuracy for now (can be updated when we merge quiz scores)
-    const accuracy = 100;
-
-    const updatedSession = await this.prisma.practiceSession.update({
-      where: { id: sessionId },
-      data: {
-        endTime,
-        wordsPerMinute: wpm,
+        const completed: CompletedSessionDoc = {
+          ...session,
+          status: 'COMPLETED',
+          completedAt: now,
+          activeDurationMs: dto.activeDurationMs,
+          wpm: timing.wpm,
+          comprehension: grade.comprehension,
+          effectiveWpm: calculateEffectiveWpm(timing.wpm, grade.comprehension),
+          correctCount: grade.correctCount,
+          totalQuestions: grade.totalQuestions,
+          answers: grade.answers.map(({ questionId, selectedIndex, correct }) => ({
+            questionId,
+            selectedIndex,
+            correct,
+          })),
+        };
+        tx.set(ref, completed);
+        return { completed, grade };
       },
-    });
+    );
 
-    // Update global progress asynchronously (fire and forget)
-    this.progressService.updateProgress(userId, session.passage.levelId, wpm, accuracy).catch(console.error);
+    const [profile, history] = await Promise.all([
+      this.users.getOrCreate(user),
+      this.sessions.listCompleted(user.uid, { limit: 50 }),
+    ]);
+    const samples = history.map(toSample);
+    if (!samples.some((s) => s.id === sessionId))
+      samples.unshift(toSample({ id: sessionId, doc: completed }));
+    const { recommendation, nextLevel } = buildRecommendation(samples, completed.levelSlug, profile);
 
-    return updatedSession;
+    return {
+      session: toPracticeSession({ id: sessionId, doc: completed }),
+      grade,
+      recommendation,
+      nextLevel,
+    };
   }
 
-  async getUserSessions(userId: string) {
-    return this.prisma.practiceSession.findMany({
-      where: { userId },
-      include: { passage: true },
-      orderBy: { startTime: 'desc' },
-    });
+  async list(user: AuthUser, query: PaginationQueryDto): Promise<Paginated<PracticeSession>> {
+    const [records, total] = await Promise.all([
+      this.sessions.listCompleted(user.uid, {
+        limit: query.pageSize,
+        offset: (query.page - 1) * query.pageSize,
+      }),
+      this.sessions.countCompleted(user.uid),
+    ]);
+    return { items: records.map(toPracticeSession), total, page: query.page, pageSize: query.pageSize };
+  }
+
+  async get(user: AuthUser, id: string): Promise<PracticeSession> {
+    const record = await this.sessions.get(id);
+    if (!record || record.doc.userId !== user.uid) throw new NotFoundException('Session not found.');
+    return toPracticeSession(record);
   }
 }

@@ -1,56 +1,41 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import type { ProgressOverview } from '@readup/types';
+import type { AuthUser } from '../common/decorators/auth.decorators';
+import { toDate } from '../common/utils/firestore';
+import {
+  type CompletedSessionDoc,
+  type SessionRecord,
+  SessionsRepository,
+} from '../repositories/sessions.repository';
+import { UsersService } from '../users/users.service';
+import { buildProgressOverview, type CompletedSample } from './progress.calculator';
+
+export function toSample({ id, doc }: SessionRecord<CompletedSessionDoc>): CompletedSample {
+  return {
+    id,
+    passageTitle: doc.passageTitle,
+    levelSlug: doc.levelSlug,
+    completedAt: toDate(doc.completedAt),
+    activeDurationMs: doc.activeDurationMs,
+    wordCount: doc.wordCount,
+    wpm: doc.wpm,
+    comprehension: doc.comprehension,
+    effectiveWpm: doc.effectiveWpm,
+  };
+}
 
 @Injectable()
 export class ProgressService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly sessions: SessionsRepository,
+    private readonly users: UsersService,
+  ) {}
 
-  async getUserProgress(userId: string) {
-    return this.prisma.progressRecord.findMany({
-      where: { userId },
-      include: { level: true },
-      orderBy: { level: { order: 'asc' } },
-    });
-  }
-
-  async updateProgress(
-    userId: string,
-    levelId: string,
-    newWpm: number,
-    newAccuracy: number
-  ) {
-    const existing = await this.prisma.progressRecord.findUnique({
-      where: {
-        userId_levelId: { userId, levelId },
-      },
-    });
-
-    if (existing) {
-      const totalSessions = existing.sessionsCompleted;
-      const newTotal = totalSessions + 1;
-
-      // Moving average math
-      const avgSpeed = ((existing.avgSpeed * totalSessions) + newWpm) / newTotal;
-      const avgAccuracy = ((existing.avgAccuracy * totalSessions) + newAccuracy) / newTotal;
-
-      return this.prisma.progressRecord.update({
-        where: { id: existing.id },
-        data: {
-          sessionsCompleted: newTotal,
-          avgSpeed,
-          avgAccuracy,
-        },
-      });
-    } else {
-      return this.prisma.progressRecord.create({
-        data: {
-          userId,
-          levelId,
-          sessionsCompleted: 1,
-          avgSpeed: newWpm,
-          avgAccuracy: newAccuracy,
-        },
-      });
-    }
+  async overview(user: AuthUser): Promise<ProgressOverview> {
+    const [profile, sessions] = await Promise.all([
+      this.users.getOrCreate(user),
+      this.sessions.listCompleted(user.uid),
+    ]);
+    return buildProgressOverview(sessions.map(toSample), profile, new Date());
   }
 }

@@ -1,8 +1,14 @@
 # Dependencies
 node_modules/
-pnpm-lock.yaml
 package-lock.json
 yarn.lock
+blueprint/
+.claude/
+.agents/
+AGENTS.md
+CLAUDE.md
+ONBOARDING.md
+
 
 # Build outputs
 dist/
@@ -46,3 +52,12 @@ Thumbs.db
 
 # Turbo
 .turbo/
+
+# Firebase
+.firebase/
+.firebase-data/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+firebase-export-*/

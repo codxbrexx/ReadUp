@@ -1,19 +1,25 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { UserProfile } from '@readup/types';
+import { type AuthUser, CurrentUser } from '../common/decorators/auth.decorators';
+import { UpdateProfileDto } from './update-profile.dto';
 import { UsersService } from './users.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+@ApiTags('users')
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(private readonly users: UsersService) {}
 
-  @UseGuards(JwtAuthGuard)
-  @Get('profile')
-  async getProfile(@Request() req: any) {
-    const user = await this.usersService.findOne({ id: req.user.userId });
-    if (user) {
-      const { passwordHash, ...result } = user;
-      return result;
-    }
-    return null;
+  /** Returns the signed-in user's profile, creating it on first call. */
+  @Get('me')
+  me(@CurrentUser() user: AuthUser): Promise<UserProfile> {
+    return this.users.getOrCreate(user);
+  }
+
+  /** Updates preferences and completes onboarding. */
+  @Patch('me')
+  update(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto): Promise<UserProfile> {
+    return this.users.update(user, dto);
   }
 }

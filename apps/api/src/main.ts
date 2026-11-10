@@ -1,29 +1,18 @@
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { API_PREFIX, setupApp } from './setup-app';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  const config = setupApp(app);
+  await app.listen(config.port);
 
-  app.setGlobalPrefix('api');
-  
-  // Validation Pipe
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-
-  // Exception Filter
-  app.useGlobalFilters(new AllExceptionsFilter());
-
-  app.enableCors();
-
-  const port = process.env.PORT ?? 3001;
-  await app.listen(port);
-  console.log(`ReadUp API running on http://localhost:${port}/api`);
+  const logger = new Logger('Bootstrap');
+  logger.log(`ReadUp API listening on http://localhost:${config.port}/${API_PREFIX}`);
+  logger.log(`OpenAPI docs at http://localhost:${config.port}/${API_PREFIX}/docs`);
+  if (config.firebase.usingEmulator)
+    logger.warn('Using the Firebase Emulator Suite. Do not use this configuration in production.');
 }
-bootstrap();
+
+void bootstrap();

@@ -1,0 +1,83 @@
+import type { ApiError as ApiErrorBody } from '@readup/types';
+import { getClientAuth } from './firebase';
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError || error instanceof Error) return error.message;
+  return 'Something went wrong. Please try again.';
+}
+
+type Query = Record<string, string | number | undefined>;
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  query?: Query;
+  signal?: AbortSignal;
+}
+
+async function idToken(forceRefresh = false): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const user = getClientAuth().currentUser;
+  return user ? user.getIdToken(forceRefresh) : null;
+}
+
+function buildUrl(path: string, query?: Query): string {
+  const url = new URL(`${API_URL}${path}`);
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
+  }
+  return url.toString();
+}
+
+async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    return await fetch(buildUrl(path, options.query), {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (error) {
+    if ((error as Error).name === 'AbortError') throw error;
+    throw new ApiError(0, 'Cannot reach the ReadUp server. Check your connection and try again.');
+  }
+}
+
+/**
+ * Typed fetch wrapper. Sends the Firebase ID token when a user is signed in, and retries
+ * once with a force-refreshed token if the API reports it as expired.
+ */
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let token = await idToken();
+  let response = await send(path, options, token);
+
+  if (response.status === 401 && token) {
+    token = await idToken(true);
+    response = await send(path, options, token);
+  }
+
+  if (response.status === 204) return undefined as T;
+
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const body = payload as Partial<ApiErrorBody> | null;
+    const message = Array.isArray(body?.message) ? body.message.join(' ') : body?.message;
+    throw new ApiError(response.status, message || `Request failed (${response.status}).`);
+  }
+  return payload as T;
+}

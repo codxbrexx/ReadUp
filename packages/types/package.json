@@ -1,10 +1,20 @@
 {
   "name": "@readup/types",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
-  "main": "index.ts",
-  "types": "index.ts",
+  "description": "API contract types shared by the ReadUp API and web app",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
   "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch --preserveWatchOutput",
     "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@readup/reading-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
   }
 }

@@ -1,28 +1,47 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, UseInterceptors } from '@nestjs/common';
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Paginated, PassageDetail, PassageSummary, QuizQuestion } from '@readup/types';
+import { type AuthUser, CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { DocIdPipe } from '../common/pipes/doc-id.pipe';
+import { PassageQueryDto } from './dto/passages.dto';
 import { PassagesService } from './passages.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+@ApiTags('passages')
 @Controller('passages')
 export class PassagesController {
-  constructor(private readonly passagesService: PassagesService) {}
+  constructor(private readonly passages: PassagesService) {}
 
-  @UseInterceptors(CacheInterceptor)
+  /** Published passages, filterable and paginated. */
+  @Public()
   @Get()
-  async getAll(@Query('levelId') levelId?: string) {
-    return this.passagesService.findAll(levelId);
+  list(@Query() query: PassageQueryDto): Promise<Paginated<PassageSummary>> {
+    return this.passages.list(query);
   }
 
-  @UseInterceptors(CacheInterceptor)
+  @Public()
+  @Get('topics')
+  topics(): Promise<string[]> {
+    return this.passages.topics();
+  }
+
+  /** The next passage the signed-in user should read. `null` when the library is empty. */
+  @ApiBearerAuth()
+  @Get('recommended')
+  async recommended(@CurrentUser() user: AuthUser): Promise<{ passage: PassageSummary | null }> {
+    return { passage: await this.passages.recommended(user) };
+  }
+
+  /** Passage text plus the glossary of dictionary words it contains. */
+  @Public()
   @Get(':id')
-  async getOne(@Param('id') id: string) {
-    return this.passagesService.findOne(id);
+  detail(@Param('id', DocIdPipe) id: string): Promise<PassageDetail> {
+    return this.passages.detail(id);
   }
 
-  // Real world: @UseGuards(JwtAuthGuard, RolesGuard)
-  @UseGuards(JwtAuthGuard)
-  @Post()
-  async create(@Body() body: { title: string; content: string }) {
-    return this.passagesService.create(body);
+  /** Quiz questions without answers. */
+  @Public()
+  @Get(':id/questions')
+  questions(@Param('id', DocIdPipe) id: string): Promise<QuizQuestion[]> {
+    return this.passages.questions(id);
   }
 }

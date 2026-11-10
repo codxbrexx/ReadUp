@@ -1,42 +1,28 @@
-// Root layout — entry shell rendered by Next.js for every route.
-// Font loading, global metadata, and Toaster live here.
-// See: https://nextjs.org/docs/app/api-reference/file-conventions/layout
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Newsreader } from 'next/font/google';
+import type { ReactNode } from 'react';
+import { Providers } from '@/components/providers';
 import './globals.css';
-import { cn } from '@/lib/utils';
-import { Toaster } from 'sonner';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-label' });
-
-const newsreader = Newsreader({
-  variable: '--font-headline',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  display: 'swap',
-});
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'ReadUp — English Reading Practice',
-  description: 'Improve your English reading speed, comprehension, and vocabulary.',
+  title: { default: 'ReadUp: read faster, understand more', template: '%s · ReadUp' },
+  description:
+    'A training gym for English reading. Measure your real reading speed, check your understanding, and get a clear next step after every session.',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: '#0c0e12',
+  colorScheme: 'dark',
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={cn('h-full dark', inter.variable, newsreader.variable)}>
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col antialiased selection:bg-primary selection:text-on-primary">
-        {children}
-        <Toaster position="top-right" theme="dark" />
+    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+      <body>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

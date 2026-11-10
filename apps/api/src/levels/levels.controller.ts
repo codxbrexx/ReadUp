@@ -1,14 +1,16 @@
-import { Controller, Get, UseInterceptors } from '@nestjs/common';
-import { CacheInterceptor } from '@nestjs/cache-manager';
-import { LevelsService } from './levels.service';
+import { Controller, Get } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { READING_LEVELS } from '@readup/reading-engine';
+import type { ReadingLevel } from '@readup/types';
+import { Public } from '../common/decorators/auth.decorators';
 
+/** Levels are product constants shared with the engine, so they are not stored in Firestore. */
+@ApiTags('levels')
 @Controller('levels')
-@UseInterceptors(CacheInterceptor)
 export class LevelsController {
-  constructor(private levelsService: LevelsService) {}
-
+  @Public()
   @Get()
-  async getLevels() {
-    return this.levelsService.findAll();
+  list(): ReadingLevel[] {
+    return READING_LEVELS.map((level) => ({ ...level }));
   }
 }

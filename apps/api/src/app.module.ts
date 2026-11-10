@@ -1,46 +1,43 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { PrismaModule } from './prisma/prisma.module';
-import { AuthModule } from './auth/auth.module';
-import { UsersModule } from './users/users.module';
-import { LevelsModule } from './levels/levels.module';
-import { PassagesModule } from './passages/passages.module';
-import { QuizModule } from './quiz/quiz.module';
-import { PracticeModule } from './practice/practice.module';
-import { VocabularyModule } from './vocabulary/vocabulary.module';
-import { ProgressModule } from './progress/progress.module';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
-import { CacheModule } from '@nestjs/cache-manager';
-import { redisStore } from 'cache-manager-redis-yet';
+import { AdminGuard } from './common/guards/admin.guard';
+import { FirebaseAuthGuard } from './common/guards/firebase-auth.guard';
+import { APP_CONFIG, type AppConfig, loadConfig } from './config/env';
+import { FirebaseModule } from './firebase/firebase.module';
+import { HealthController } from './health/health.controller';
+import { PassagesModule } from './passages/passages.module';
+import { PracticeModule } from './practice/practice.module';
+import { ProgressModule } from './progress/progress.module';
+import { RepositoriesModule } from './repositories/repositories.module';
+import { UsersModule } from './users/users.module';
+import { VocabularyModule } from './vocabulary/vocabulary.module';
 
 @Module({
   imports: [
-    CacheModule.registerAsync({
-      isGlobal: true,
-      useFactory: async () => {
-        const store = await redisStore({
-          socket: {
-            host: process.env.REDIS_HOST || 'localhost',
-            port: parseInt(process.env.REDIS_PORT || '6379', 10),
-          },
-          ttl: 300000,
-        });
-        return { store: store as any };
-      },
+    // Loads .env into process.env and fails fast on invalid configuration.
+    ConfigModule.forRoot({ isGlobal: true, validate: (env) => (loadConfig(env), env) }),
+    FirebaseModule,
+    ThrottlerModule.forRootAsync({
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => [{ ttl: 60_000, limit: config.throttleLimit }],
     }),
-    PrismaModule, 
-    AuthModule, 
-    UsersModule, 
-    LevelsModule, 
-    PassagesModule, 
-    QuizModule, 
-    PracticeModule, 
-    VocabularyModule, 
-    ProgressModule, 
-    AdminModule
+    RepositoriesModule,
+    UsersModule,
+    PassagesModule,
+    PracticeModule,
+    ProgressModule,
+    VocabularyModule,
+    AdminModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [HealthController],
+  providers: [
+    // Order matters: rate limit first, then authenticate, then authorise.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: FirebaseAuthGuard },
+    { provide: APP_GUARD, useClass: AdminGuard },
+  ],
 })
 export class AppModule {}

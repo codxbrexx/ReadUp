@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { PassagesService } from './passages.service';
+import { LevelsController } from '../levels/levels.controller';
 import { PassagesController } from './passages.controller';
+import { PassagesService } from './passages.service';
 
 @Module({
-  controllers: [PassagesController],
+  controllers: [LevelsController, PassagesController],
   providers: [PassagesService],
-  exports: [PassagesService],
 })
 export class PassagesModule {}

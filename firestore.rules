@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// All reads and writes go through the ReadUp API (Firebase Admin SDK), which bypasses
+// these rules. Direct client access is denied so quiz answers and other users' data
+// can never be read from the browser.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
