@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { calculateEffectiveWpm, validateSessionTiming } from '@readup/reading-engine';
 import type { Paginated, PracticeSession, QuizGrade, SessionResult } from '@readup/types';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -101,10 +106,16 @@ export class PracticeService {
       this.sessions.listCompleted(user.uid, { limit: 50 }),
     ]);
     const samples = history.map(toSample);
-    if (!samples.some((s) => s.id === sessionId)) samples.unshift(toSample({ id: sessionId, doc: completed }));
+    if (!samples.some((s) => s.id === sessionId))
+      samples.unshift(toSample({ id: sessionId, doc: completed }));
     const { recommendation, nextLevel } = buildRecommendation(samples, completed.levelSlug, profile);
 
-    return { session: toPracticeSession({ id: sessionId, doc: completed }), grade, recommendation, nextLevel };
+    return {
+      session: toPracticeSession({ id: sessionId, doc: completed }),
+      grade,
+      recommendation,
+      nextLevel,
+    };
   }
 
   async list(user: AuthUser, query: PaginationQueryDto): Promise<Paginated<PracticeSession>> {

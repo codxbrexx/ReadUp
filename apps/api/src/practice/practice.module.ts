@@ -32,7 +32,10 @@ export class PracticeController {
 
   /** Completed sessions, most recent first. */
   @Get()
-  list(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto): Promise<Paginated<PracticeSession>> {
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query() query: PaginationQueryDto,
+  ): Promise<Paginated<PracticeSession>> {
     return this.practice.list(user, query);
   }
 
