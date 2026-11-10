@@ -20,7 +20,6 @@ export interface SeedPassage {
 const TRUE_FALSE = ['True', 'False'];
 
 export const SEED_PASSAGES: SeedPassage[] = [
-  // ── Starter (A1) ────────────────────────────────────────────────────────
   {
     slug: 'a-day-at-the-park',
     title: 'A Day at the Park',
@@ -136,7 +135,6 @@ Ben laughs and says thank you. He runs to the bus stop. The bus is just arriving
     ],
   },
 
-  // ── Basic (A2) ──────────────────────────────────────────────────────────
   {
     slug: 'starting-a-new-job',
     title: 'Starting a New Job',
@@ -207,7 +205,11 @@ People who do not sleep enough may feel tired, find it hard to concentrate, and 
       },
       {
         prompt: 'Which tip is NOT given in the text?',
-        options: ['Go to bed at the same time each night', 'Avoid screens before bed', 'Drink coffee in the evening'],
+        options: [
+          'Go to bed at the same time each night',
+          'Avoid screens before bed',
+          'Drink coffee in the evening',
+        ],
         correctIndex: 2,
         explanation: 'Coffee is never mentioned. The other two tips are recommended by doctors.',
       },
@@ -252,7 +254,6 @@ The market is not only a place to shop. Neighbours meet, chat and drink tea toge
     ],
   },
 
-  // ── Intermediate (B1–B2) ────────────────────────────────────────────────
   {
     slug: 'the-power-of-small-habits',
     title: 'The Power of Small Habits',
@@ -271,11 +272,16 @@ The lesson for language learners is encouraging. Reading for ten minutes a day m
         prompt: 'According to the text, where do big changes usually come from?',
         options: ['Sudden bursts of motivation', 'Small, repeated actions', 'Setting enormous goals'],
         correctIndex: 1,
-        explanation: 'Research suggests big changes come "from small, repeated actions rather than sudden bursts of motivation."',
+        explanation:
+          'Research suggests big changes come "from small, repeated actions rather than sudden bursts of motivation."',
       },
       {
         prompt: 'What is the role of a cue in forming a habit?',
-        options: ['It rewards you afterwards', 'It reminds you to perform the action', 'It measures your progress'],
+        options: [
+          'It rewards you afterwards',
+          'It reminds you to perform the action',
+          'It measures your progress',
+        ],
         correctIndex: 1,
         explanation: 'In the example, making coffee "becomes a reminder to read."',
       },
@@ -283,7 +289,8 @@ The lesson for language learners is encouraging. Reading for ten minutes a day m
         prompt: 'Missing one day usually ruins a habit.',
         options: TRUE_FALSE,
         correctIndex: 1,
-        explanation: '"Missing a single day rarely matters; what matters is returning to the routine quickly."',
+        explanation:
+          '"Missing a single day rarely matters; what matters is returning to the routine quickly."',
       },
       {
         prompt: 'How much practice does ten minutes a day add up to over a year?',
@@ -309,7 +316,11 @@ The good news is that ordinary people can help. Planting a variety of flowers, l
     questions: [
       {
         prompt: 'What is pollination?',
-        options: ['Bees producing honey', 'The transfer of pollen between flowers', 'Bees building their hives'],
+        options: [
+          'Bees producing honey',
+          'The transfer of pollen between flowers',
+          'Bees building their hives',
+        ],
         correctIndex: 1,
         explanation: 'Pollen rubbing off on the next flower is "this transfer, called pollination."',
       },
@@ -349,7 +360,11 @@ Experts suggest that the most successful remote teams communicate deliberately. 
     questions: [
       {
         prompt: 'What is a hybrid model?',
-        options: ['Working only from home', 'Splitting the week between home and the office', 'Working in several different offices'],
+        options: [
+          'Working only from home',
+          'Splitting the week between home and the office',
+          'Working in several different offices',
+        ],
         correctIndex: 1,
         explanation: 'In a hybrid model "staff spend part of the week in the office and part at home."',
       },
@@ -374,7 +389,6 @@ Experts suggest that the most successful remote teams communicate deliberately. 
     ],
   },
 
-  // ── Advanced (C1–C2) ────────────────────────────────────────────────────
   {
     slug: 'the-attention-economy',
     title: 'The Attention Economy',
@@ -399,15 +413,25 @@ Ultimately, the attention economy raises a question that is as much ethical as t
       },
       {
         prompt: 'Why does the author compare variable rewards to gambling?',
-        options: ['Both involve spending money', 'Both rely on unpredictable rewards', 'Both are restricted by law'],
+        options: [
+          'Both involve spending money',
+          'Both rely on unpredictable rewards',
+          'Both are restricted by law',
+        ],
         correctIndex: 1,
-        explanation: 'Unpredictable likes and messages work "on the same psychological principle that makes gambling compelling."',
+        explanation:
+          'Unpredictable likes and messages work "on the same psychological principle that makes gambling compelling."',
       },
       {
         prompt: 'What do some researchers caution about?',
-        options: ['The evidence of harm is still contested', 'Television was proven harmless', 'Novels caused lasting damage'],
+        options: [
+          'The evidence of harm is still contested',
+          'Television was proven harmless',
+          'Novels caused lasting damage',
+        ],
         correctIndex: 0,
-        explanation: 'They note "the evidence is still contested" and that moral panics accompany every new medium.',
+        explanation:
+          'They note "the evidence is still contested" and that moral panics accompany every new medium.',
       },
       {
         prompt: 'The author suggests that reading practice can help resist fragmented attention.',
@@ -447,7 +471,11 @@ The emerging consensus is that a city's tree canopy should be managed with the s
       },
       {
         prompt: 'What causes the urban heat island effect?',
-        options: ['Too many city parks', 'Concrete and asphalt absorbing and releasing heat', 'Heavy rainfall on dry soil'],
+        options: [
+          'Too many city parks',
+          'Concrete and asphalt absorbing and releasing heat',
+          'Heavy rainfall on dry soil',
+        ],
         correctIndex: 1,
         explanation: 'Concrete and asphalt "absorb heat during the day and release it at night."',
       },
@@ -455,7 +483,8 @@ The emerging consensus is that a city's tree canopy should be managed with the s
         prompt: 'The author says green space has been proven to cause better mental health.',
         options: TRUE_FALSE,
         correctIndex: 1,
-        explanation: 'Research links the two, but "disentangling cause from correlation remains challenging."',
+        explanation:
+          'Research links the two, but "disentangling cause from correlation remains challenging."',
       },
       {
         prompt: 'Why is equity a concern in tree-planting programmes?',
@@ -465,7 +494,8 @@ The emerging consensus is that a city's tree canopy should be managed with the s
           'Wealthy residents oppose planting',
         ],
         correctIndex: 0,
-        explanation: 'Wealthier districts have "enjoyed far more greenery than poorer ones," so programmes may reinforce inequality.',
+        explanation:
+          'Wealthier districts have "enjoyed far more greenery than poorer ones," so programmes may reinforce inequality.',
       },
     ],
   },
@@ -489,11 +519,16 @@ For readers, the implication is straightforward. Comprehension depends on holdin
         prompt: 'What does the brain actually do when "multitasking" on demanding tasks?',
         options: ['Performs both at once', 'Switches rapidly between them', 'Ignores one task completely'],
         correctIndex: 1,
-        explanation: 'The brain "does not genuinely perform two activities at once; it switches rapidly between them."',
+        explanation:
+          'The brain "does not genuinely perform two activities at once; it switches rapidly between them."',
       },
       {
         prompt: 'What happens when attention switches between tasks?',
-        options: ['Speed and accuracy improve', 'People slow down and make more errors', 'Nothing measurable changes'],
+        options: [
+          'Speed and accuracy improve',
+          'People slow down and make more errors',
+          'Nothing measurable changes',
+        ],
         correctIndex: 1,
         explanation: 'Experiments show transitions "slow people down and increase errors."',
       },
@@ -505,13 +540,15 @@ For readers, the implication is straightforward. Comprehension depends on holdin
           'Whether they enjoy multitasking',
         ],
         correctIndex: 0,
-        explanation: 'It is unclear "whether multitasking causes this weakness or whether easily distracted people are simply drawn to it."',
+        explanation:
+          'It is unclear "whether multitasking causes this weakness or whether easily distracted people are simply drawn to it."',
       },
       {
         prompt: 'Walking while talking is given as an example that carries little penalty.',
         options: TRUE_FALSE,
         correctIndex: 0,
-        explanation: 'Highly automatic activities such as walking "can be combined with conversation with little penalty."',
+        explanation:
+          'Highly automatic activities such as walking "can be combined with conversation with little penalty."',
       },
     ],
   },
