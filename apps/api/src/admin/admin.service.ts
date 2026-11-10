@@ -62,12 +62,12 @@ export class AdminService {
     return analyzeText(content);
   }
 
-  // ── Passages ────────────────────────────────────────────────────────────
-
   async listPassages(search?: string): Promise<AdminPassageListItem[]> {
     const needle = search?.toLowerCase();
     return (await this.passages.all())
-      .filter((p) => !needle || [p.doc.title, p.doc.topic].some((field) => field.toLowerCase().includes(needle)))
+      .filter(
+        (p) => !needle || [p.doc.title, p.doc.topic].some((field) => field.toLowerCase().includes(needle)),
+      )
       .sort((a, b) => b.doc.updatedAt.toMillis() - a.doc.updatedAt.toMillis())
       .map((record) => ({
         ...toPassageSummary(record),
@@ -135,10 +135,14 @@ export class AdminService {
     const seen = new Set<string>();
     return dto.questions.map((question, index) => {
       if (question.correctIndex >= question.options.length) {
-        throw new UnprocessableEntityException(`Question ${index + 1}: the correct answer is not one of the options.`);
+        throw new UnprocessableEntityException(
+          `Question ${index + 1}: the correct answer is not one of the options.`,
+        );
       }
       if (new Set(question.options.map((o) => o.toLowerCase())).size !== question.options.length) {
-        throw new UnprocessableEntityException(`Question ${index + 1}: options must be different from each other.`);
+        throw new UnprocessableEntityException(
+          `Question ${index + 1}: options must be different from each other.`,
+        );
       }
       const id = question.id && !seen.has(question.id) ? question.id : randomUUID().slice(0, 8);
       seen.add(id);
@@ -161,12 +165,12 @@ export class AdminService {
     return `${base}-${randomUUID().slice(0, 8)}`;
   }
 
-  // ── Dictionary ──────────────────────────────────────────────────────────
-
   async listWords(search?: string): Promise<DictionaryWord[]> {
     const needle = search?.toLowerCase();
     return [...(await this.dictionary.all()).values()]
-      .filter((entry) => !needle || entry.word.includes(needle) || entry.meaning.toLowerCase().includes(needle))
+      .filter(
+        (entry) => !needle || entry.word.includes(needle) || entry.meaning.toLowerCase().includes(needle),
+      )
       .sort((a, b) => a.word.localeCompare(b.word))
       .map(toDictionaryWord);
   }

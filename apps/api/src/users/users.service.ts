@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { isValidTimeZone, type LevelSlug } from '@readup/reading-engine';
+import { DEFAULT_TARGET_WPM, isValidTimeZone, type LevelSlug } from '@readup/reading-engine';
 import type { ReadingGoal, Role, UpdateProfileRequest, UserProfile } from '@readup/types';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
 import type { AuthUser } from '../common/decorators/auth.decorators';
@@ -20,7 +20,6 @@ export interface UserDoc {
   updatedAt: Timestamp;
 }
 
-export const DEFAULT_TARGET_WPM = 150;
 export const DEFAULT_DAILY_GOAL_MINUTES = 10;
 
 function toProfile(id: string, doc: UserDoc): UserProfile {

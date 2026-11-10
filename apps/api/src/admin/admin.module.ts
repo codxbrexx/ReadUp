@@ -82,7 +82,10 @@ export class AdminController {
   }
 
   @Put('vocabulary/:word')
-  updateWord(@Param('word', DocIdPipe) word: string, @Body() dto: DictionaryWordDto): Promise<DictionaryWord> {
+  updateWord(
+    @Param('word', DocIdPipe) word: string,
+    @Body() dto: DictionaryWordDto,
+  ): Promise<DictionaryWord> {
     return this.admin.updateWord(word, dto);
   }
 
