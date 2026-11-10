@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { ProgressOverview } from '@readup/types';
 import type { AuthUser } from '../common/decorators/auth.decorators';
 import { toDate } from '../common/utils/firestore';
-import { type CompletedSessionDoc, type SessionRecord, SessionsRepository } from '../repositories/sessions.repository';
+import {
+  type CompletedSessionDoc,
+  type SessionRecord,
+  SessionsRepository,
+} from '../repositories/sessions.repository';
 import { UsersService } from '../users/users.service';
 import { buildProgressOverview, type CompletedSample } from './progress.calculator';
 

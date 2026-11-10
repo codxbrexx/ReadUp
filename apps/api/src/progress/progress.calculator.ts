@@ -36,7 +36,7 @@ const mean = (values: number[]) =>
   values.length === 0 ? 0 : Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
 
 export function levelBySlug(slug: LevelSlug): ReadingLevel {
-  const level = READING_LEVELS.find((l) => l.slug === slug) ?? READING_LEVELS[0]!;
+  const level = READING_LEVELS.find((l) => l.slug === slug) ?? READING_LEVELS[0];
   return { ...level };
 }
 
