@@ -1,10 +1,9 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
-import type { Paginated, PassageDetail, PassageSummary, QuizGrade, QuizQuestion } from '@readup/types';
+import type { Paginated, PassageDetail, PassageSummary, QuizQuestion } from '@readup/types';
 import { type AuthUser, CurrentUser, Public } from '../common/decorators/auth.decorators';
 import { DocIdPipe } from '../common/pipes/doc-id.pipe';
-import { AnswerSheetDto, PassageQueryDto } from './dto/passages.dto';
+import { PassageQueryDto } from './dto/passages.dto';
 import { PassagesService } from './passages.service';
 
 @ApiTags('passages')
@@ -44,14 +43,5 @@ export class PassagesController {
   @Get(':id/questions')
   questions(@Param('id', DocIdPipe) id: string): Promise<QuizQuestion[]> {
     return this.passages.questions(id);
-  }
-
-  /** Grades answers without saving them (guest mode). */
-  @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @HttpCode(HttpStatus.OK)
-  @Post(':id/questions/check')
-  check(@Param('id', DocIdPipe) id: string, @Body() body: AnswerSheetDto): Promise<QuizGrade> {
-    return this.passages.check(id, body.answers);
   }
 }

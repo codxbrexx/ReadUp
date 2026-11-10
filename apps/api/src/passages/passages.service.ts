@@ -1,14 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { READING_LEVELS } from '@readup/reading-engine';
-import type { Paginated, PassageDetail, PassageSummary, QuizAnswer, QuizGrade, QuizQuestion } from '@readup/types';
+import type { Paginated, PassageDetail, PassageSummary, QuizQuestion } from '@readup/types';
 import type { AuthUser } from '../common/decorators/auth.decorators';
 import { paginate, toDate } from '../common/utils/firestore';
 import { DictionaryRepository } from '../repositories/dictionary.repository';
-import { type PassageRecord, PassagesRepository, toPassageSummary } from '../repositories/passages.repository';
+import {
+  type PassageRecord,
+  PassagesRepository,
+  toPassageSummary,
+} from '../repositories/passages.repository';
 import { SessionsRepository } from '../repositories/sessions.repository';
 import { UsersService } from '../users/users.service';
 import type { PassageQueryDto } from './dto/passages.dto';
-import { gradeQuiz, toPublicQuestion } from './quiz-grading';
+import { toPublicQuestion } from './quiz-grading';
 
 const levelOrder = new Map(READING_LEVELS.map((level) => [level.slug, level.order]));
 
@@ -69,12 +73,6 @@ export class PassagesService {
   async questions(id: string): Promise<QuizQuestion[]> {
     await this.requirePublished(id);
     return (await this.passages.getQuestions(id)).map(toPublicQuestion);
-  }
-
-  /** Grades without saving anything — used by guests. */
-  async check(id: string, answers: QuizAnswer[]): Promise<QuizGrade> {
-    await this.requirePublished(id);
-    return gradeQuiz(await this.passages.getQuestions(id), answers);
   }
 
   /**
