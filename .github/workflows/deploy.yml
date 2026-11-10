@@ -1,0 +1,68 @@
+name: Deploy to Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Components to deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - hosting
+          - firestore
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Firebase (readup-b3408)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8.0.0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: |
+          pnpm --filter @readup/types build
+          pnpm --filter @readup/reading-engine build
+
+      - name: Build Web App (Static Export)
+        run: pnpm --filter @readup/web build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAvl6g6eAUE445fTN2eCQ0L01LQsKPQjdU' }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'readup-b3408.firebaseapp.com' }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'readup-b3408' }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || '/api' }}
+
+      - name: Deploy to Firebase Hosting & Firestore
+        run: |
+          if [ "${{ github.event.inputs.target }}" = "firestore" ]; then
+            npx firebase-tools deploy --only firestore:rules,firestore:indexes --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
+          elif [ "${{ github.event.inputs.target }}" = "hosting" ]; then
+            npx firebase-tools deploy --only hosting --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
+          else
+            npx firebase-tools deploy --only firestore:rules,firestore:indexes,hosting --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
+          fi
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
