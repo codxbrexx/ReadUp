@@ -23,7 +23,10 @@ export class HealthController {
       await this.db.collection(Collections.passages).limit(1).get();
     } catch (error) {
       firestore = 'down';
-      this.logger.error('Firestore health check failed', error instanceof Error ? error.stack : String(error));
+      this.logger.error(
+        'Firestore health check failed',
+        error instanceof Error ? error.stack : String(error),
+      );
     }
     return {
       status: firestore === 'up' ? 'ok' : 'degraded',
