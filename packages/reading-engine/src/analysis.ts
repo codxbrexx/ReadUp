@@ -38,15 +38,18 @@ export function fleschKincaidGrade(words: number, sentences: number, syllables: 
  * Hybrid CEFR estimate. Sentence/syllable structure (Flesch–Kincaid grade) carries 60 % of
  * the weight and lexical load (share of polysyllabic words) carries 40 %, so neither long
  * sentences of simple words nor short sentences of rare words decide the level alone.
+ *
+ * Band boundaries were calibrated against the hand-levelled seed library, where the scores
+ * cluster as A1 ≤ 3, A2 ≈ 5, B1–B2 ≈ 8–10 and C1–C2 ≥ 11.8.
  */
 export function estimateCefr(grade: number, complexWordRatio: number): CefrLevel {
   const lexicalGrade = clamp(complexWordRatio * 60, 0, 18);
   const score = 0.6 * grade + 0.4 * lexicalGrade;
   if (score < 3.5) return 'A1';
   if (score < 5.5) return 'A2';
-  if (score < 7.5) return 'B1';
-  if (score < 9.5) return 'B2';
-  if (score < 12) return 'C1';
+  if (score < 8) return 'B1';
+  if (score < 10.5) return 'B2';
+  if (score < 13) return 'C1';
   return 'C2';
 }
 

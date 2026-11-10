@@ -54,7 +54,7 @@ export function lemmaCandidates(raw: string): string[] {
   if (word.endsWith('es') && word.length > 3) add(word.slice(0, -2));
   if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) add(word.slice(0, -1));
   if (word.endsWith('ied') && word.length > 4) add(`${word.slice(0, -3)}y`);
-  if (word.endsWith('ed') && word.length > 4) {
+  if (word.endsWith('ed') && word.length > 3) {
     const stem = word.slice(0, -2);
     add(stem);
     add(`${stem}e`);

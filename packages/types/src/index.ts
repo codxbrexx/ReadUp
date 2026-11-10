@@ -261,6 +261,11 @@ export interface AdminQuestion {
   explanation: string;
 }
 
+export interface AdminPassageListItem extends PassageSummary {
+  published: boolean;
+  updatedAt: IsoDate;
+}
+
 export interface AdminPassage extends PassageSummary {
   content: string;
   published: boolean;
