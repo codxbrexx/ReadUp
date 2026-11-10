@@ -1,4 +1,4 @@
-import { type App, applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
+import { type App, applicationDefault, cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
 import { type Auth, getAuth } from 'firebase-admin/auth';
 import { type Firestore, getFirestore } from 'firebase-admin/firestore';
 import type { AppConfig } from '../config/env';
@@ -43,4 +43,10 @@ export function getDb(config: AppConfig['firebase']): Firestore {
 
 export function getFirebaseAuth(config: AppConfig['firebase']): Auth {
   return getAuth(getFirebaseApp(config));
+}
+
+/** Releases gRPC connections so the process can exit after a graceful shutdown. */
+export async function closeFirebase(): Promise<void> {
+  firestore = undefined;
+  await Promise.all(getApps().map((app) => deleteApp(app)));
 }

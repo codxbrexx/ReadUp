@@ -1,6 +1,6 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig, loadConfig } from '../config/env';
-import { FIREBASE_AUTH, FIRESTORE, getDb, getFirebaseAuth } from './firebase';
+import { closeFirebase, FIREBASE_AUTH, FIRESTORE, getDb, getFirebaseAuth } from './firebase';
 
 @Global()
 @Module({
@@ -15,4 +15,8 @@ import { FIREBASE_AUTH, FIRESTORE, getDb, getFirebaseAuth } from './firebase';
   ],
   exports: [APP_CONFIG, FIRESTORE, FIREBASE_AUTH],
 })
-export class FirebaseModule {}
+export class FirebaseModule implements OnApplicationShutdown {
+  async onApplicationShutdown(): Promise<void> {
+    await closeFirebase();
+  }
+}
