@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-pnpm-lock.yaml
 package-lock.json
 yarn.lock
 
@@ -46,3 +45,11 @@ Thumbs.db
 
 # Turbo
 .turbo/
+
+# Firebase
+.firebase/
+.firebase-data/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log

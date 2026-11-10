@@ -1,24 +1,25 @@
 {
   "name": "readup",
-  "version": "0.1.0",
-  "description": "ReadUp - English Reading Practice Platform",
+  "version": "2.0.0",
+  "description": "ReadUp — English reading speed and comprehension trainer",
   "private": true,
   "packageManager": "pnpm@8.0.0",
+  "engines": { "node": ">=20" },
   "scripts": {
+    "emulators": "firebase emulators:start --project demo-readup --import=./.firebase-data --export-on-exit",
+    "seed": "pnpm --filter @readup/api seed",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
-    "test:watch": "turbo run test -- --watch",
+    "test:e2e": "pnpm --filter @readup/reading-engine --filter @readup/types build && firebase emulators:exec --project demo-readup --only auth,firestore \"pnpm --filter @readup/api test:e2e\"",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
-    "db:migrate": "cd apps/api && prisma migrate dev",
-    "db:push": "cd apps/api && prisma db push",
-    "db:studio": "cd apps/api && prisma studio"
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\""
   },
   "devDependencies": {
-    "prettier": "^3.0.0",
-    "turbo": "^1.10.0",
-    "typescript": "^5.0.0"
+    "firebase-tools": "^14.5.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.5.0",
+    "typescript": "^5.7.3"
   }
 }

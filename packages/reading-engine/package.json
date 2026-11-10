@@ -1,20 +1,29 @@
 {
   "name": "@readup/reading-engine",
-  "version": "0.1.0",
-  "description": "Text analytics and readability scoring engine for ReadUp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pure, dependency-free reading analytics shared by the ReadUp API and web app",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": ["dist"],
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc -w",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "type-check": "tsc --noEmit",
     "test": "jest",
-    "lint": "eslint src/**/*.ts"
+    "test:cov": "jest --coverage"
   },
-  "dependencies": {},
   "devDependencies": {
-    "typescript": "^5.7.3",
-    "@types/jest": "^29.5.11",
+    "@types/jest": "^29.5.14",
     "jest": "^29.7.0",
-    "ts-jest": "^29.1.1"
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.3"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/src"],
+    "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.test.ts", "!src/index.ts"],
+    "coverageThreshold": { "global": { "lines": 90 } }
   }
 }
