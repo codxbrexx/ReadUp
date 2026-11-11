@@ -4,6 +4,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "readup-app",
     "public": "apps/web/out",
     "cleanUrls": true,
     "trailingSlash": false,

@@ -7,9 +7,10 @@ This document describes how ReadUp is deployed to **Firebase** (Project ID: `rea
 ## 1. Firebase Architecture & Project Setup
 
 - **Project ID**: `readup-b3408`
+- **Hosting Site ID**: `readup-app`
 - **Project Console**: [https://console.firebase.google.com/project/readup-b3408/overview](https://console.firebase.google.com/project/readup-b3408/overview)
-- **Live Production URL**: [https://readup-b3408.web.app](https://readup-b3408.web.app)
-- **Alternative URL**: [https://readup-b3408.firebaseapp.com](https://readup-b3408.firebaseapp.com)
+- **Live Production URL**: [https://readup-app.web.app](https://readup-app.web.app)
+- **Alternative URL**: [https://readup-app.firebaseapp.com](https://readup-app.firebaseapp.com)
 
 ### Components Deployed
 1. **Firebase Hosting**: High-speed CDN edge hosting for `@readup/web` static assets and single-page routing with strict HTTP security headers (`nosniff`, `DENY` clickjacking protection, HSTS, and fine-grained permissions policy).
