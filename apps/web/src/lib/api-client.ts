@@ -34,7 +34,8 @@ async function idToken(forceRefresh = false): Promise<string | null> {
 }
 
 function buildUrl(path: string, query?: Query): string {
-  const url = new URL(`${API_URL}${path}`);
+  const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+  const url = new URL(`${API_URL}${path}`, base);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
   }
