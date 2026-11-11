@@ -64,8 +64,13 @@ export function AdminDashboard() {
         </div>
         {passages.isError ? (
           <ErrorState error={passages.error} onRetry={() => void passages.refetch()} />
-        ) : !passages.data ? (
+        ) : passages.isPending ? (
           <Skeleton className="h-64" />
+        ) : !Array.isArray(passages.data) ? (
+          <ErrorState
+            error={new Error('Unable to load passages right now. Please try again.')}
+            onRetry={() => void passages.refetch()}
+          />
         ) : passages.data.length === 0 ? (
           <p className="text-sm text-ink-muted">No passages found.</p>
         ) : (

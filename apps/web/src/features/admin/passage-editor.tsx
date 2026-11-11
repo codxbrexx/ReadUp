@@ -6,7 +6,7 @@ import type { AdminPassage } from '@readup/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { type Control, type UseFormRegister, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -279,7 +279,9 @@ function EditorForm({ passage }: { passage: AdminPassage | null }) {
   );
 }
 
-export function PassageEditor({ passageId }: { passageId?: string }) {
+export function PassageEditor({ passageId: routeId }: { passageId?: string }) {
+  const pathname = usePathname();
+  const passageId = routeId === '_' ? (pathname?.split('/').filter(Boolean).at(-1) ?? routeId) : routeId;
   const passage = useQuery({
     queryKey: queryKeys.admin.passage(passageId ?? ''),
     queryFn: () => api.admin.passage(passageId!),
@@ -287,6 +289,13 @@ export function PassageEditor({ passageId }: { passageId?: string }) {
   });
   if (!passageId) return <EditorForm passage={null} />;
   if (passage.isPending) return <PageSpinner label="Loading passage" />;
-  if (passage.isError) return <ErrorState error={passage.error} onRetry={() => void passage.refetch()} />;
+  if (passage.isError || !passage.data) {
+    return (
+      <ErrorState
+        error={passage.error ?? new Error('Unable to load passage right now. Please try again.')}
+        onRetry={() => void passage.refetch()}
+      />
+    );
+  }
   return <EditorForm key={passage.data.id} passage={passage.data} />;
 }

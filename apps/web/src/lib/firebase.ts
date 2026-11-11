@@ -36,11 +36,21 @@ export function getClientAuth(): Auth {
 
 export function identityErrorMessage(error: unknown): string {
   const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  const message = typeof error === 'object' && error !== null ? (error as { message?: unknown }).message : undefined;
   if (code === 'auth/network-request-failed') {
     return 'Cannot reach the sign-in service. Check your connection, or start the Firebase emulators with "pnpm emulators".';
   }
+  if (
+    code === 'auth/configuration-not-found' ||
+    (typeof message === 'string' && message.includes('CONFIGURATION_NOT_FOUND'))
+  ) {
+    return 'Firebase Authentication is not set up for this project. Open Authentication in the Firebase Console, click Get started, and enable Anonymous sign-in.';
+  }
   if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
     return 'Anonymous sign-in is disabled for this Firebase project. Enable it under Authentication, Sign-in method.';
+  }
+  if (code === 'auth/invalid-api-key') {
+    return 'Firebase Authentication configuration is invalid. Check your NEXT_PUBLIC_FIREBASE_* settings.';
   }
   return 'Could not create your learner profile. Please reload the page.';
 }

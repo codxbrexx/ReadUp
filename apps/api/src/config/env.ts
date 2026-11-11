@@ -25,6 +25,17 @@ function readInt(raw: unknown, name: string, fallback: number): number {
   return value;
 }
 
+function readFirebaseConfigProjectId(raw: unknown): string | undefined {
+  const json = readString(raw);
+  if (!json?.startsWith('{')) return undefined;
+  try {
+    const parsed = JSON.parse(json) as { projectId?: unknown };
+    return readString(parsed.projectId);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Validates the environment once at boot so misconfiguration fails fast with a clear
  * message instead of surfacing later as an obscure Firebase error.
@@ -33,7 +44,11 @@ export function loadConfig(env: Record<string, unknown> = process.env): AppConfi
   const nodeEnv = (readString(env.NODE_ENV) ?? 'development') as AppConfig['nodeEnv'];
   if (!NODE_ENVS.includes(nodeEnv)) throw new Error(`NODE_ENV must be one of ${NODE_ENVS.join(', ')}`);
 
-  const projectId = readString(env.FIREBASE_PROJECT_ID);
+  const projectId =
+    readString(env.FIREBASE_PROJECT_ID) ??
+    readString(env.GCLOUD_PROJECT) ??
+    readString(env.GOOGLE_CLOUD_PROJECT) ??
+    readFirebaseConfigProjectId(env.FIREBASE_CONFIG);
   if (!projectId) throw new Error('FIREBASE_PROJECT_ID is required');
 
   const usingEmulator = Boolean(

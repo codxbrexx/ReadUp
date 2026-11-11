@@ -31,7 +31,14 @@ export function RequireLearner({
     return <ErrorState error={new Error(identity.error ?? undefined)} onRetry={() => window.location.reload()} />;
   }
   if (identity.status === 'loading' || profile.isPending || needsOnboarding) return <PageSpinner />;
-  if (profile.isError) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />;
+  if (profile.isError || !profile.data) {
+    return (
+      <ErrorState
+        error={profile.error ?? new Error('Unable to load your profile right now. Please try again.')}
+        onRetry={() => void profile.refetch()}
+      />
+    );
+  }
 
   if (admin && profile.data.role !== 'ADMIN') {
     return (

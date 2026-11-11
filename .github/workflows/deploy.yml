@@ -13,6 +13,7 @@ on:
         options:
           - all
           - hosting
+          - functions
           - firestore
 
 concurrency:
@@ -39,12 +40,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared packages
+      - name: Build shared packages & backend
         run: |
-          pnpm --filter @readup/types build
           pnpm --filter @readup/reading-engine build
+          pnpm --filter @readup/types build
+          pnpm --filter @readup/api build
 
       - name: Build Web App (Static Export)
+        if: ${{ github.event.inputs.target == '' || github.event.inputs.target == 'all' || github.event.inputs.target == 'hosting' }}
         run: pnpm --filter @readup/web build
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAvl6g6eAUE445fTN2eCQ0L01LQsKPQjdU' }}
@@ -53,14 +56,39 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || '/api' }}
 
-      - name: Deploy to Firebase Hosting & Firestore
+      - name: Configure Firebase credentials
+        id: firebase-auth
         run: |
-          if [ "${{ github.event.inputs.target }}" = "firestore" ]; then
-            npx firebase-tools deploy --only firestore:rules,firestore:indexes --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
-          elif [ "${{ github.event.inputs.target }}" = "hosting" ]; then
-            npx firebase-tools deploy --only hosting --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
+          if [ -n "${{ secrets.FIREBASE_SERVICE_ACCOUNT_READUP_B3408 }}" ]; then
+            SA_PATH="${RUNNER_TEMP}/firebase-sa.json"
+            printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT_READUP_B3408 }}' > "$SA_PATH"
+            chmod 600 "$SA_PATH"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$SA_PATH" >> "$GITHUB_ENV"
+          elif [ -n "${{ secrets.FIREBASE_TOKEN }}" ]; then
+            echo "USE_FIREBASE_TOKEN=true" >> "$GITHUB_ENV"
           else
-            npx firebase-tools deploy --only firestore:rules,firestore:indexes,hosting --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}"
+            echo "::error::Set FIREBASE_SERVICE_ACCOUNT_READUP_B3408 (recommended) or FIREBASE_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Deploy to Firebase
+        run: |
+          TARGET="${{ github.event.inputs.target }}"
+          case "$TARGET" in
+            firestore) ONLY="firestore:rules,firestore:indexes" ;;
+            hosting)   ONLY="hosting" ;;
+            functions) ONLY="functions" ;;
+            *)         ONLY="firestore:rules,firestore:indexes,functions,hosting" ;;
+          esac
+
+          if [ "${USE_FIREBASE_TOKEN:-false}" = "true" ]; then
+            npx firebase-tools deploy --only "$ONLY" --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
+          else
+            npx firebase-tools deploy --only "$ONLY" --project readup-b3408 --non-interactive
           fi
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+
+      - name: Clean up temporary credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/firebase-sa.json"

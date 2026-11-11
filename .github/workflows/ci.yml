@@ -32,8 +32,8 @@ jobs:
 
       - name: Build shared packages
         run: |
-          pnpm --filter @readup/types build
           pnpm --filter @readup/reading-engine build
+          pnpm --filter @readup/types build
 
       - name: Typecheck all workspaces
         run: pnpm type-check
@@ -62,8 +62,8 @@ jobs:
 
       - name: Build shared packages
         run: |
-          pnpm --filter @readup/types build
           pnpm --filter @readup/reading-engine build
+          pnpm --filter @readup/types build
 
       - name: Test Reading Engine
         run: pnpm --filter @readup/reading-engine test -- --coverage
@@ -102,3 +102,10 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'readup-b3408' }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || '/api' }}
+
+      - name: Prepare & build Cloud Functions adapter
+        run: |
+          node scripts/prepare-functions.mjs
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run type-check
+          npm --prefix functions run build

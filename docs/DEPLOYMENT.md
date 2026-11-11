@@ -12,37 +12,35 @@ This document describes how ReadUp is deployed to **Firebase** (Project ID: `rea
 - **Live Production URL**: [https://readup-app.web.app](https://readup-app.web.app)
 - **Alternative URL**: [https://readup-app.firebaseapp.com](https://readup-app.firebaseapp.com)
 
-### Components Deployed
-1. **Firebase Hosting**: High-speed CDN edge hosting for `@readup/web` static assets and single-page routing with strict HTTP security headers (`nosniff`, `DENY` clickjacking protection, HSTS, and fine-grained permissions policy).
-2. **Cloud Firestore**: Default database initialized in `readup-b3408` with:
-   - Composite indexes (`firestore.indexes.json`) for reading sessions and user metrics.
-   - Security rules (`firestore.rules`) completely restricting direct client writes in favor of authenticated API transactions.
-3. **Firebase Authentication**: User accounts, anonymous guest sessions, and token verification.
+### Components
+1. **Firebase Hosting**: Serves the `@readup/web` Next.js static export (`apps/web/out`) with single-page rewrites, cache rules, and strict HTTP security headers (`nosniff`, `DENY`, referrer/permissions policies), and rewrites `/api/**` to Cloud Function `api` (`us-central1`).
+2. **Cloud Functions v2 (`functions/`)**: Wraps the NestJS `@readup/api` Express app inside an `onRequest` Gen 2 Cloud Function (`api`, `us-central1`, Node 20). Workspace dependencies (`@readup/reading-engine`, `@readup/types`, `@readup/api`) are packaged cleanly into `functions/dist/api` and `functions/vendor/` via `scripts/prepare-functions.mjs` so remote Cloud Build runs `npm install` without workspace protocol errors. Requires the Firebase **Blaze** billing plan.
+3. **Cloud Firestore**: `(default)` database in `readup-b3408` with:
+   - Composite indexes (`firestore.indexes.json`) for completed sessions and user analytics.
+   - Security rules (`firestore.rules`) denying direct client access so all reads and writes go through the authenticated NestJS API + Firebase Admin SDK.
+4. **Firebase Authentication**: Anonymous guest learner sign-in + ID token verification, with `readup-app.web.app` authorized in the project's Authentication settings.
 
 ---
 
 ## 2. CI/CD Workflows (GitHub Actions)
 
 ### Continuous Integration (`.github/workflows/ci.yml`)
-Runs automatically on every Pull Request and push to `main`, `dev`, or `feature/*` branches:
-- **`validate` job**: Installs dependencies with `pnpm --frozen-lockfile`, compiles shared types and reading engine, and enforces TypeScript typechecking and ESLint linting.
-- **`test` job**: Executes Jest test suites with code coverage across:
-  - Reading Engine metrics, text processing, CEFR calculations.
-  - API validation and quiz grading logic.
-  - Web client formatting and admin form tests.
-- **`build` job**: Verifies end-to-end production compilation for Turborepo, NestJS, and Next.js.
+Runs on every Pull Request to `main`/`dev` and push to `main`, `dev`, or `feature/**`:
+- **`validate` job**: Builds `@readup/reading-engine` and `@readup/types`, runs `pnpm type-check`, and runs `pnpm lint`.
+- **`test` job**: Runs Jest suites with coverage across `@readup/reading-engine`, `@readup/api`, and `@readup/web`.
+- **`build` job**: Runs `pnpm build` across the monorepo and verifies `scripts/prepare-functions.mjs`, `npm --prefix functions run type-check`, and `npm --prefix functions run build`.
 
 ### Continuous Deployment (`.github/workflows/deploy.yml`)
-Deploys automatically on merge to `main` or via manual trigger (`workflow_dispatch`):
-- Builds production bundles with the `readup-b3408` Firebase configuration.
-- Deploys static hosting, Firestore rules, and indexes.
+Deploys automatically on merge to `main` or manually via `workflow_dispatch` (`all`, `hosting`, `functions`, or `firestore`):
+- Builds shared workspace packages, `@readup/api`, and the `@readup/web` static export targeting `readup-b3408`.
+- Deploys Firestore rules/indexes, Cloud Functions v2, and Firebase Hosting.
 
 #### Required GitHub Repository Secrets
-To enable automated deployments via GitHub Actions, add these repository secrets:
-- `FIREBASE_TOKEN`: A CI deployment token generated via `firebase login:ci`.
-- `NEXT_PUBLIC_FIREBASE_API_KEY`: `AIzaSyAvl6g6eAUE445fTN2eCQ0L01LQsKPQjdU`
-- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: `readup-b3408`
-- `NEXT_PUBLIC_FIREBASE_APP_ID`: `1:669340538007:web:04bfca2c9fbb55279205d2`
+Add these repository secrets in GitHub Settings → Secrets and variables → Actions:
+- `FIREBASE_SERVICE_ACCOUNT_READUP_B3408`: Service account JSON key with Firebase Hosting Admin, Cloud Functions Developer, Service Account User, and Cloud Datastore Index Admin roles (or fallback `FIREBASE_TOKEN` from `firebase login:ci`).
+- `NEXT_PUBLIC_FIREBASE_API_KEY`: Web API key for `readup-b3408` (defaults to the project web config if omitted).
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: `readup-b3408`.
+- `NEXT_PUBLIC_FIREBASE_APP_ID`: `1:669340538007:web:04bfca2c9fbb55279205d2`.
 
 ---
 
@@ -50,36 +48,54 @@ To enable automated deployments via GitHub Actions, add these repository secrets
 
 From the `ReadUp/` monorepo root:
 
+### Deploy Functions + Hosting + Firestore
+```bash
+pnpm deploy:all
+```
+
+### Deploy Backend Function Only (`readup-b3408`, requires Blaze plan)
+```bash
+pnpm functions:build
+pnpm deploy:functions
+```
+
 ### Deploy Hosting Only
 ```bash
-pnpm --filter @readup/web build
-firebase deploy --only hosting --project readup-b3408
+pnpm deploy:hosting
 ```
 
 ### Deploy Firestore Rules & Indexes Only
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes --project readup-b3408
-```
-
-### Deploy Everything
-```bash
-pnpm build
-firebase deploy --project readup-b3408
+pnpm deploy:firestore
 ```
 
 ---
 
-## 4. API Deployment (Google Cloud Run)
+## 4. Seed Production Firestore (`readup-b3408`)
 
-The NestJS backend API (`apps/api`) can run as a serverless container on Cloud Run in the same GCP project (`readup-b3408`):
+Run the idempotent seed script against live `readup-b3408` using a `readup-b3408` Service Account JSON file:
 
 ```bash
-# Build and deploy container to Cloud Run
-gcloud builds submit --tag gcr.io/readup-b3408/api apps/api --project readup-b3408
+GOOGLE_APPLICATION_CREDENTIALS=/path/to/readup-b3408-sa.json \
+FIREBASE_PROJECT_ID=readup-b3408 \
+SEED_CONFIRM=readup-b3408 \
+pnpm --filter @readup/api seed
+```
+
+---
+
+## 5. Alternative Container Deployment (Google Cloud Run)
+
+If deploying `apps/api` to Cloud Run independently instead of Firebase Cloud Functions v2, build the Docker image from the `ReadUp/` monorepo root (so `packages/` and `pnpm-lock.yaml` are included in the build context):
+
+```bash
+docker build -f apps/api/Dockerfile -t gcr.io/readup-b3408/api .
+docker push gcr.io/readup-b3408/api
 gcloud run deploy readup-api \
   --image gcr.io/readup-b3408/api \
   --platform managed \
   --region us-central1 \
   --allow-unauthenticated \
+  --set-env-vars NODE_ENV=production,FIREBASE_PROJECT_ID=readup-b3408,WEB_ORIGIN=https://readup-app.web.app \
   --project readup-b3408
 ```

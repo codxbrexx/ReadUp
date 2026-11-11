@@ -1,13 +1,14 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
-const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  poweredByHeader: false,
-  output: 'export',
-  images: { unoptimized: true },
-  // Resolve the shared workspace packages (packages/*) from the monorepo root.
-  turbopack: { root: path.join(__dirname, '../..') },
-};
-
-export default nextConfig;
+export default function createNextConfig(phase: string): NextConfig {
+  return {
+    reactStrictMode: true,
+    poweredByHeader: false,
+    output: phase === PHASE_DEVELOPMENT_SERVER ? undefined : 'export',
+    images: { unoptimized: true },
+    // Resolve the shared workspace packages (packages/*) from the monorepo root.
+    turbopack: { root: path.join(__dirname, '../..') },
+  };
+}

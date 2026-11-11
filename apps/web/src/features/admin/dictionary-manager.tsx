@@ -142,7 +142,9 @@ export function DictionaryManager() {
         <WordForm key={editing?.word ?? 'new'} editing={editing} onDone={() => setEditing(null)} />
         <Panel>
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="font-serif text-2xl text-ink">{words.data ? `${words.data.length} words` : 'Words'}</h2>
+            <h2 className="font-serif text-2xl text-ink">
+              {Array.isArray(words.data) ? `${words.data.length} words` : 'Words'}
+            </h2>
             <label className="relative block sm:w-72">
               <span className="sr-only">Search the dictionary</span>
               <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
@@ -151,8 +153,13 @@ export function DictionaryManager() {
           </div>
           {words.isError ? (
             <ErrorState error={words.error} onRetry={() => void words.refetch()} />
-          ) : !words.data ? (
+          ) : words.isPending ? (
             <Skeleton className="h-64" />
+          ) : !Array.isArray(words.data) ? (
+            <ErrorState
+              error={new Error('Unable to load dictionary right now. Please try again.')}
+              onRetry={() => void words.refetch()}
+            />
           ) : (
             <div className="max-h-[36rem] overflow-auto">
               <table className="w-full min-w-[640px] text-left text-sm">

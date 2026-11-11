@@ -75,6 +75,7 @@ Run from the repository root.
 | `pnpm type-check` | TypeScript checks for every package |
 | `pnpm test` | Unit tests (engine, API, web) |
 | `pnpm test:e2e` | API end-to-end tests on throwaway emulators |
+| `pnpm test:e2e:web` | Playwright browser end-to-end tests for `@readup/web` |
 
 `pnpm test:e2e` starts its own emulators, so stop `pnpm emulators` first. To run the end-to-end
 tests against emulators that are already running, use `pnpm --filter @readup/api test:e2e`.

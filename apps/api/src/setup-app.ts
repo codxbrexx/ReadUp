@@ -10,6 +10,11 @@ export const API_PREFIX = 'api';
 export function setupApp(app: INestApplication): AppConfig {
   const config = app.get<AppConfig>(APP_CONFIG);
 
+  const httpAdapter = app.getHttpAdapter();
+  if (httpAdapter?.getType?.() === 'express') {
+    (httpAdapter.getInstance() as { set: (setting: string, val: unknown) => void }).set('trust proxy', 1);
+  }
+
   app.setGlobalPrefix(API_PREFIX);
   app.use(helmet());
   app.enableCors({ origin: config.webOrigins, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] });

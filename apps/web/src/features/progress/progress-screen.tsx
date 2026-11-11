@@ -109,7 +109,10 @@ function SessionHistory() {
     placeholderData: keepPreviousData,
   });
   if (sessions.isError) return <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />;
-  const totalPages = sessions.data ? Math.max(1, Math.ceil(sessions.data.total / HISTORY_PAGE_SIZE)) : 1;
+  const totalPages =
+    sessions.data && typeof sessions.data.total === 'number'
+      ? Math.max(1, Math.ceil(sessions.data.total / HISTORY_PAGE_SIZE))
+      : 1;
 
   return (
     <Panel>
@@ -126,7 +129,8 @@ function SessionHistory() {
             </tr>
           </thead>
           <tbody className={sessions.isFetching ? 'opacity-60' : undefined}>
-            {sessions.data?.items.map((session) => (
+            {Array.isArray(sessions.data?.items) &&
+              sessions.data.items.map((session) => (
               <tr key={session.id} className="odd:bg-surface-mid">
                 <td className="py-3 pr-4 text-ink-muted">{session.completedAt ? formatDate(session.completedAt) : ''}</td>
                 <td className="py-3 pr-4 text-ink">{session.passageTitle}</td>
@@ -162,6 +166,14 @@ export function ProgressScreen() {
 
   if (progress.isPending) return <PageSpinner label="Loading progress" />;
   if (progress.isError) return <ErrorState error={progress.error} onRetry={() => void progress.refetch()} />;
+  if (!progress.data?.summary) {
+    return (
+      <ErrorState
+        error={new Error('Unable to load progress right now. Please try again.')}
+        onRetry={() => void progress.refetch()}
+      />
+    );
+  }
 
   const { summary, trend, activity, levels, recommendation } = progress.data;
   if (summary.totalSessions === 0) {

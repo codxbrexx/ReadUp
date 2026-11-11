@@ -46,7 +46,10 @@ export function LibraryScreen() {
   });
   const topics = useQuery({ queryKey: queryKeys.topics, queryFn: api.topics, staleTime: 5 * 60_000 });
 
-  const totalPages = passages.data ? Math.max(1, Math.ceil(passages.data.total / PAGE_SIZE)) : 1;
+  const totalPages =
+    passages.data && typeof passages.data.total === 'number'
+      ? Math.max(1, Math.ceil(passages.data.total / PAGE_SIZE))
+      : 1;
   const filtered = level !== 'all' || topic !== '' || debouncedSearch !== '';
 
   return (
@@ -92,11 +95,12 @@ export function LibraryScreen() {
               }}
             >
               <option value="">All topics</option>
-              {topics.data?.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
+              {Array.isArray(topics.data) &&
+                topics.data.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
             </Select>
           </label>
         </div>
@@ -110,6 +114,11 @@ export function LibraryScreen() {
         </div>
       ) : passages.isError ? (
         <ErrorState error={passages.error} onRetry={() => void passages.refetch()} />
+      ) : !passages.data || !Array.isArray(passages.data.items) ? (
+        <ErrorState
+          error={new Error('Unable to load passages right now. Please try again.')}
+          onRetry={() => void passages.refetch()}
+        />
       ) : passages.data.items.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" />}

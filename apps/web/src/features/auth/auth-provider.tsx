@@ -24,14 +24,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const syncedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    const auth = getClientAuth();
-    return onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setReady(user.uid);
-        return;
-      }
-      signInAnonymously(auth).catch((error: unknown) => setError(identityErrorMessage(error)));
-    });
+    try {
+      const auth = getClientAuth();
+      return onAuthStateChanged(auth, (user) => {
+        if (user) {
+          setReady(user.uid);
+          return;
+        }
+        signInAnonymously(auth).catch((error: unknown) => setError(identityErrorMessage(error)));
+      });
+    } catch (error: unknown) {
+      setError(identityErrorMessage(error));
+    }
   }, [setReady, setError]);
 
   // Streaks and "today" are computed in the learner's time zone, so keep it current.

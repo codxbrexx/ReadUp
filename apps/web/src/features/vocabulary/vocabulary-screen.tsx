@@ -98,6 +98,14 @@ export function VocabularyScreen() {
   if (reviewWords) return <ReviewSession words={reviewWords} onDone={finishReview} />;
   if (saved.isPending) return <PageSpinner label="Loading vocabulary" />;
   if (saved.isError) return <ErrorState error={saved.error} onRetry={() => void saved.refetch()} />;
+  if (!saved.data || !Array.isArray(saved.data.items) || !saved.data.stats) {
+    return (
+      <ErrorState
+        error={new Error('Unable to load vocabulary right now. Please try again.')}
+        onRetry={() => void saved.refetch()}
+      />
+    );
+  }
 
   const { items, stats } = saved.data;
   const needle = search.trim().toLowerCase();

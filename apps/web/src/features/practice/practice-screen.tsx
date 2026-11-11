@@ -5,6 +5,7 @@ import type { GlossaryEntry, PracticeMode, QuizAnswer } from '@readup/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -31,7 +32,9 @@ type Phase = 'setup' | 'reading' | 'quiz' | 'result';
 const isInteractive = (target: EventTarget | null) =>
   target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName);
 
-export function PracticeScreen({ passageId }: { passageId: string }) {
+export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
+  const pathname = usePathname();
+  const passageId = routeId === '_' ? (pathname?.split('/').filter(Boolean).at(-1) ?? routeId) : routeId;
   const queryClient = useQueryClient();
   const identity = useIdentity();
   const { data: profile } = useProfile();

@@ -59,6 +59,29 @@ async function send(path: string, options: RequestOptions, token: string | null)
   }
 }
 
+async function parseResponsePayload(response: Response): Promise<unknown> {
+  const contentType = response.headers?.get?.('content-type') ?? '';
+  if (contentType && !contentType.toLowerCase().includes('json')) {
+    throw new ApiError(
+      response.status,
+      'Unexpected response from the ReadUp server. Check that the API is deployed and reachable.',
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError(response.status, 'Invalid JSON response from the ReadUp server. Please try again.');
+  }
+
+  if (payload === null || payload === undefined) {
+    throw new ApiError(response.status, 'Empty response from the ReadUp server. Please try again.');
+  }
+
+  return payload;
+}
+
 /**
  * Typed fetch wrapper. Sends the Firebase ID token when a user is signed in, and retries
  * once with a force-refreshed token if the API reports it as expired.
@@ -74,11 +97,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (response.status === 204) return undefined as T;
 
-  const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
     const body = payload as Partial<ApiErrorBody> | null;
     const message = Array.isArray(body?.message) ? body.message.join(' ') : body?.message;
     throw new ApiError(response.status, message || `Request failed (${response.status}).`);
   }
-  return payload as T;
+
+  return (await parseResponsePayload(response)) as T;
 }

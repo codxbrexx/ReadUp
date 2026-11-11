@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <ButtonLink href="/profile" variant="ghost" size="sm" className="hidden md:inline-flex" aria-label="Profile and settings">
             <User className="size-4" aria-hidden />
-            {profile?.name.split(' ')[0] ?? 'Profile'}
+            {profile?.name?.split(' ')[0] ?? 'Profile'}
           </ButtonLink>
           <Button
             variant="ghost"
