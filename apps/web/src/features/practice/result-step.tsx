@@ -28,6 +28,7 @@ const MODE_LABEL: Record<PracticeMode, string> = {
   MEASURE: 'Your reading speed',
   PACER: 'Pacer speed',
   FLASH: 'Flash speed',
+  SCROLL: 'Auto-scroll speed',
 };
 
 function verdict(comprehension: number): { text: string; tone: string } {

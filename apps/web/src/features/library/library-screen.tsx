@@ -2,8 +2,17 @@
 
 import { type LevelSlug, READING_LEVELS } from '@readup/reading-engine';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { BookOpen, Search } from 'lucide-react';
-import { useState } from 'react';
+import {
+  BookMarked,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  FilterX,
+  Library,
+  Search,
+  Sparkles,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/data';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
@@ -12,10 +21,15 @@ import { SegmentedControl } from '@/components/ui/segmented';
 import { useProfile } from '@/features/auth/use-profile';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { api, queryKeys } from '@/lib/api';
+import { formatNumber } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useBookmarksStore } from './bookmarks-store';
 import { PassageCard } from './passage-card';
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 type LevelFilter = LevelSlug | 'all';
+type DurationFilter = 'all' | 'quick' | 'standard' | 'indepth';
+type SortOption = 'default' | 'shortest' | 'longest' | 'words-asc' | 'words-desc' | 'alpha';
 
 const LEVEL_OPTIONS = [
   { value: 'all' as const, label: 'All levels' },
@@ -29,8 +43,13 @@ export function LibraryScreen() {
   const level: LevelFilter = levelChoice ?? profile?.levelSlug ?? 'all';
   const [topic, setTopic] = useState('');
   const [search, setSearch] = useState('');
+  const [duration, setDuration] = useState<DurationFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [activeTab, setActiveTab] = useState<'all' | 'saved'>('all');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim());
+
+  const bookmarkedIds = useBookmarksStore((state) => state.bookmarkedIds);
 
   const query = {
     level: level === 'all' ? undefined : level,
@@ -39,18 +58,99 @@ export function LibraryScreen() {
     page,
     pageSize: PAGE_SIZE,
   };
+
   const passages = useQuery({
     queryKey: queryKeys.passages(query),
     queryFn: () => api.passages(query),
     placeholderData: keepPreviousData,
   });
+
   const topics = useQuery({ queryKey: queryKeys.topics, queryFn: api.topics, staleTime: 5 * 60_000 });
+
+  // Query user session history to mark completed passages
+  const sessions = useQuery({
+    queryKey: ['sessions', 'history', 'all'],
+    queryFn: () => api.sessions(1, 100),
+    staleTime: 60_000,
+  });
+
+  const completedPassageIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (sessions.data?.items) {
+      for (const s of sessions.data.items) {
+        if (s.passageId) ids.add(s.passageId);
+      }
+    }
+    return ids;
+  }, [sessions.data]);
+
+  // Client-side filtering and sorting for interactive exploration
+  const displayedItems = useMemo(() => {
+    if (!passages.data?.items) return [];
+    let items = [...passages.data.items];
+
+    // Filter by saved / bookmarked tab
+    if (activeTab === 'saved') {
+      items = items.filter((p) => bookmarkedIds.includes(p.id));
+    }
+
+    // Filter by duration
+    if (duration === 'quick') {
+      items = items.filter((p) => p.estimatedMinutes <= 2);
+    } else if (duration === 'standard') {
+      items = items.filter((p) => p.estimatedMinutes >= 3 && p.estimatedMinutes <= 4);
+    } else if (duration === 'indepth') {
+      items = items.filter((p) => p.estimatedMinutes >= 5);
+    }
+
+    // Sort
+    if (sortBy === 'shortest') {
+      items.sort((a, b) => a.estimatedMinutes - b.estimatedMinutes);
+    } else if (sortBy === 'longest') {
+      items.sort((a, b) => b.estimatedMinutes - a.estimatedMinutes);
+    } else if (sortBy === 'words-asc') {
+      items.sort((a, b) => a.wordCount - b.wordCount);
+    } else if (sortBy === 'words-desc') {
+      items.sort((a, b) => b.wordCount - a.wordCount);
+    } else if (sortBy === 'alpha') {
+      items.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    return items;
+  }, [passages.data?.items, activeTab, bookmarkedIds, duration, sortBy]);
+
+  const totalWords = useMemo(
+    () => displayedItems.reduce((acc, p) => acc + p.wordCount, 0),
+    [displayedItems],
+  );
+
+  const totalCompletedInView = useMemo(
+    () => displayedItems.filter((p) => completedPassageIds.has(p.id)).length,
+    [displayedItems, completedPassageIds],
+  );
 
   const totalPages =
     passages.data && typeof passages.data.total === 'number'
       ? Math.max(1, Math.ceil(passages.data.total / PAGE_SIZE))
       : 1;
-  const filtered = level !== 'all' || topic !== '' || debouncedSearch !== '';
+
+  const isFiltered =
+    level !== 'all' ||
+    topic !== '' ||
+    debouncedSearch !== '' ||
+    duration !== 'all' ||
+    sortBy !== 'default' ||
+    activeTab !== 'all';
+
+  const clearAllFilters = () => {
+    setLevelChoice('all');
+    setTopic('');
+    setSearch('');
+    setDuration('all');
+    setSortBy('default');
+    setActiveTab('all');
+    setPage(1);
+  };
 
   return (
     <>
@@ -60,7 +160,53 @@ export function LibraryScreen() {
         description="Every passage is graded by level and ends with a short comprehension quiz. Underlined words have definitions you can save."
       />
 
-      <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      {/* View Tabs: All Passages vs Bookmarked */}
+      <div className="mb-6 flex border-b border-surface-high">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('all');
+            setPage(1);
+          }}
+          className={cn(
+            'flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors',
+            activeTab === 'all'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-ink-muted hover:border-surface-high hover:text-ink',
+          )}
+        >
+          <Library className="size-4" aria-hidden />
+          All Passages
+          {passages.data?.total !== undefined && (
+            <span className="rounded-full bg-surface-high px-2 py-0.5 text-xs text-ink-muted">
+              {passages.data.total}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('saved');
+            setPage(1);
+          }}
+          className={cn(
+            'flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors',
+            activeTab === 'saved'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-ink-muted hover:border-surface-high hover:text-ink',
+          )}
+        >
+          <BookMarked className="size-4" aria-hidden />
+          Saved & Bookmarks
+          {bookmarkedIds.length > 0 && (
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary font-semibold">
+              {bookmarkedIds.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className="mb-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <SegmentedControl
           label="Filter by level"
           options={LEVEL_OPTIONS}
@@ -70,8 +216,8 @@ export function LibraryScreen() {
             setPage(1);
           }}
         />
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <label className="relative block sm:w-64">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative block sm:w-56">
             <span className="sr-only">Search passages</span>
             <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
             <Input
@@ -85,7 +231,8 @@ export function LibraryScreen() {
               className="pl-6"
             />
           </label>
-          <label className="block sm:w-48">
+
+          <label className="block w-36 sm:w-40">
             <span className="sr-only">Filter by topic</span>
             <Select
               value={topic}
@@ -103,7 +250,64 @@ export function LibraryScreen() {
                 ))}
             </Select>
           </label>
+
+          <label className="block w-36 sm:w-40">
+            <span className="sr-only">Filter by duration</span>
+            <Select
+              value={duration}
+              onChange={(event) => {
+                setDuration(event.target.value as DurationFilter);
+              }}
+            >
+              <option value="all">All lengths</option>
+              <option value="quick">Quick (≤ 2 min)</option>
+              <option value="standard">Standard (3–4 min)</option>
+              <option value="indepth">In-depth (5+ min)</option>
+            </Select>
+          </label>
+
+          <label className="block w-40 sm:w-44">
+            <span className="sr-only">Sort passages</span>
+            <Select
+              value={sortBy}
+              onChange={(event) => {
+                setSortBy(event.target.value as SortOption);
+              }}
+            >
+              <option value="default">Sort: Recommended</option>
+              <option value="shortest">Shortest read first</option>
+              <option value="longest">Longest read first</option>
+              <option value="words-asc">Word count (low-high)</option>
+              <option value="words-desc">Word count (high-low)</option>
+              <option value="alpha">Title (A–Z)</option>
+            </Select>
+          </label>
         </div>
+      </div>
+
+      {/* Library Summary Stats Bar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-surface-low px-4 py-2.5 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-4">
+          <span>
+            Showing <strong className="text-ink">{displayedItems.length}</strong> {displayedItems.length === 1 ? 'passage' : 'passages'}
+          </span>
+          <span className="text-surface-high">•</span>
+          <span className="flex items-center gap-1">
+            <CheckCircle2 className="size-3.5 text-primary" aria-hidden />
+            <strong className="text-ink">{totalCompletedInView}</strong> completed
+          </span>
+          <span className="text-surface-high">•</span>
+          <span>
+            <strong className="text-ink">{formatNumber(totalWords)}</strong> total words
+          </span>
+        </div>
+
+        {isFiltered && (
+          <Button variant="ghost" size="sm" onClick={clearAllFilters} className="h-7 text-xs text-ink-subtle hover:text-ink">
+            <FilterX className="size-3.5" aria-hidden />
+            Clear all filters
+          </Button>
+        )}
       </div>
 
       {passages.isPending ? (
@@ -119,39 +323,37 @@ export function LibraryScreen() {
           error={new Error('Unable to load passages right now. Please try again.')}
           onRetry={() => void passages.refetch()}
         />
-      ) : passages.data.items.length === 0 ? (
+      ) : displayedItems.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="size-7" />}
-          title="No passages match"
+          icon={activeTab === 'saved' ? <BookMarked className="size-7" /> : <BookOpen className="size-7" />}
+          title={activeTab === 'saved' ? 'No bookmarked passages yet' : 'No passages match'}
           action={
-            filtered ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setLevelChoice('all');
-                  setTopic('');
-                  setSearch('');
-                  setPage(1);
-                }}
-              >
+            isFiltered ? (
+              <Button variant="secondary" size="sm" onClick={clearAllFilters}>
                 Clear filters
               </Button>
             ) : undefined
           }
         >
-          {filtered ? 'Try another level, topic or search term.' : 'The library is empty. An administrator can add passages.'}
+          {activeTab === 'saved'
+            ? 'Tap the bookmark icon on any passage card to save it for quick practice later.'
+            : isFiltered
+              ? 'Try adjusting your level, duration, topic or search term.'
+              : 'The library is empty. An administrator can add passages.'}
         </EmptyState>
       ) : (
         <>
           <ul className="grid gap-px sm:grid-cols-2 lg:grid-cols-3" aria-busy={passages.isFetching}>
-            {passages.data.items.map((passage) => (
+            {displayedItems.map((passage) => (
               <li key={passage.id}>
-                <PassageCard passage={passage} />
+                <PassageCard
+                  passage={passage}
+                  isCompleted={completedPassageIds.has(passage.id)}
+                />
               </li>
             ))}
           </ul>
-          {totalPages > 1 && (
+          {totalPages > 1 && activeTab === 'all' && (
             <nav aria-label="Pagination" className="mt-8 flex items-center justify-between">
               <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous

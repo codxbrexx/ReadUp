@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "ReadUp — English reading speed and comprehension trainer",
   "private": true,
-  "packageManager": "pnpm@8.0.0",
+  "packageManager": "pnpm@8.15.9",
   "engines": { "node": ">=20" },
   "scripts": {
     "emulators": "firebase emulators:start --project demo-readup --import=./.firebase-data --export-on-exit",

@@ -162,3 +162,140 @@ export function FlashText({ tokens, start, end }: { tokens: DisplayToken[]; star
     </div>
   );
 }
+
+/** Auto-scroll mode: text smoothly glides upward at the reader's exact target WPM. */
+export function ScrollText({
+  segmented,
+  glossary,
+  fontClass,
+  wpm,
+  running,
+  onFinish,
+  onProgress,
+  selectedWord,
+  onSelectWord,
+}: {
+  segmented: SegmentedText;
+  glossary: Record<string, GlossaryEntry>;
+  fontClass: string;
+  wpm: number;
+  running: boolean;
+  onFinish: () => void;
+  onProgress?: (percent: number) => void;
+  selectedWord: string | null;
+  onSelectWord: (entry: GlossaryEntry) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollTopRef = useRef(0);
+  const lastTimeRef = useRef<number | null>(null);
+  const finishTriggeredRef = useRef(false);
+
+  // Sync scroll position if user manually scrolls or touches the container
+  const onScroll = () => {
+    if (!containerRef.current) return;
+    const current = containerRef.current.scrollTop;
+    if (Math.abs(current - scrollTopRef.current) > 3) {
+      scrollTopRef.current = current;
+    }
+    const maxScroll = containerRef.current.scrollHeight - containerRef.current.clientHeight;
+    if (maxScroll > 0) {
+      const percent = Math.min(100, Math.round((current / maxScroll) * 100));
+      onProgress?.(percent);
+    }
+  };
+
+  useEffect(() => {
+    if (!running) {
+      lastTimeRef.current = null;
+      return;
+    }
+
+    let animationFrameId: number;
+    const totalWords = segmented.tokens.length || 1;
+    // Total reading duration in ms at target WPM
+    const totalDurationMs = (totalWords / Math.max(60, wpm)) * 60 * 1000;
+
+    const tick = (now: number) => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      if (lastTimeRef.current === null) {
+        lastTimeRef.current = now;
+      }
+      const delta = Math.min(100, now - lastTimeRef.current);
+      lastTimeRef.current = now;
+
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      if (maxScroll > 0) {
+        // Linear velocity in pixels per ms:
+        const velocity = maxScroll / totalDurationMs;
+        scrollTopRef.current += velocity * delta;
+        container.scrollTop = scrollTopRef.current;
+
+        const percent = Math.min(100, Math.round((scrollTopRef.current / maxScroll) * 100));
+        onProgress?.(percent);
+
+        if (scrollTopRef.current >= maxScroll - 2) {
+          if (!finishTriggeredRef.current) {
+            finishTriggeredRef.current = true;
+            onFinish();
+          }
+          return;
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(tick);
+    };
+
+    animationFrameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [running, wpm, segmented.tokens.length, onFinish, onProgress]);
+
+  return (
+    <div className="relative mx-auto max-w-[72ch]">
+      {/* Visual focal guide indicator */}
+      <div
+        aria-hidden
+        className="pointer-events-none sticky top-[30%] z-10 -mx-4 flex items-center justify-between border-y border-primary/20 bg-primary/[0.04] px-4 py-1.5 backdrop-blur-[2px]"
+      >
+        <span className="label text-[0.65rem] text-primary/80">Reading Focal Zone</span>
+        <span className="font-mono text-xs text-ink-subtle">{wpm} WPM</span>
+      </div>
+
+      <div
+        ref={containerRef}
+        onScroll={onScroll}
+        className="max-h-[calc(100dvh-13rem)] overflow-y-auto px-4 pt-[20vh] pb-[40vh]"
+      >
+        <Paragraphs
+          segmented={segmented}
+          fontClass={fontClass}
+          renderToken={(token) => {
+            const entry = glossary[token.normalized];
+            if (!entry) return token.text;
+            const [before, word, after] = splitPunctuation(token.text);
+            return (
+              <>
+                {before}
+                <button
+                  type="button"
+                  onClick={() => onSelectWord(entry)}
+                  aria-haspopup="dialog"
+                  aria-pressed={selectedWord === entry.word}
+                  className={cn(
+                    'cursor-help text-ink underline decoration-primary/60 decoration-dotted decoration-2 underline-offset-[0.3em] transition-colors hover:text-primary',
+                    selectedWord === entry.word && 'bg-primary/15 text-primary',
+                  )}
+                >
+                  {word}
+                  <span className="sr-only"> (show definition)</span>
+                </button>
+                {after}
+              </>
+            );
+          }}
+        />
+      </div>
+    </div>
+  );
+}

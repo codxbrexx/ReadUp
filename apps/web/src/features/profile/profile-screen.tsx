@@ -124,6 +124,7 @@ function ReadingPreferences() {
             { value: 'MEASURE', label: 'Measure' },
             { value: 'PACER', label: 'Pacer' },
             { value: 'FLASH', label: 'Flash' },
+            { value: 'SCROLL', label: 'Scroll' },
           ]}
           value={prefs.mode}
           onChange={prefs.setMode}

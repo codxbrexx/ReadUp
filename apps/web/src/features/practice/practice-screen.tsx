@@ -19,7 +19,7 @@ import { ApiError, errorMessage } from '@/lib/api-client';
 import { formatClock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { QuizStep } from './quiz-step';
-import { FlashText, MeasureText, PacerText } from './reader-views';
+import { FlashText, MeasureText, PacerText, ScrollText } from './reader-views';
 import { FONT_SIZE_CLASSES, useReaderPreferences } from './reader-preferences';
 import { type ResultView, ResultStep } from './result-step';
 import { SetupStep, WpmControl } from './setup-step';
@@ -63,6 +63,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<ResultView | null>(null);
+  const [scrollPercent, setScrollPercent] = useState(0);
 
   const finishReading = useCallback(() => {
     setActiveMs(clock.stop());
@@ -75,7 +76,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
     tokenCount: segmented?.tokens.length ?? 0,
     chunkSize: prefs.chunkSize,
     wpm: targetWpm,
-    running: phase === 'reading' && clock.running && mode !== 'MEASURE',
+    running: phase === 'reading' && clock.running && mode !== 'MEASURE' && mode !== 'SCROLL',
     onFinish: finishReading,
   });
 
@@ -84,6 +85,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
   const begin = async () => {
     setSubmitError(null);
     setResult(null);
+    setScrollPercent(0);
     setStarting(true);
     try {
       const session = await api.startSession({
@@ -107,6 +109,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
   const restart = () => {
     clock.reset();
     pacer.restart();
+    setScrollPercent(0);
     setSessionId(null);
     setResult(null);
     setSubmitError(null);
@@ -211,7 +214,9 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
             {phase === 'reading' || phase === 'quiz' ? formatClock(phase === 'reading' ? clock.displayMs : activeMs) : ''}
           </span>
         </div>
-        {phase === 'reading' && mode !== 'MEASURE' && <ProgressBar value={pacer.percent} label="Passage progress" />}
+        {phase === 'reading' && mode !== 'MEASURE' && (
+          <ProgressBar value={mode === 'SCROLL' ? scrollPercent : pacer.percent} label="Passage progress" />
+        )}
       </header>
 
       <main id="main" className={cn('mx-auto w-full max-w-6xl flex-1 px-4 md:px-8', phase === 'reading' ? 'pb-48 pt-12' : 'py-12')}>
@@ -247,6 +252,22 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
                 <PacerText segmented={segmented} start={pacer.start} end={pacer.end} fontClass={fontClass} reducedMotion={reducedMotion} />
               )}
               {mode === 'FLASH' && <FlashText tokens={segmented.tokens} start={pacer.start} end={pacer.end} />}
+              {mode === 'SCROLL' && (
+                <ScrollText
+                  segmented={segmented}
+                  glossary={passage.data.glossary}
+                  fontClass={fontClass}
+                  wpm={targetWpm}
+                  running={phase === 'reading' && clock.running}
+                  onFinish={finishReading}
+                  onProgress={setScrollPercent}
+                  selectedWord={selectedWord?.word ?? null}
+                  onSelectWord={(entry) => {
+                    clock.pause();
+                    setSelectedWord(entry);
+                  }}
+                />
+              )}
             </div>
             {paused && (
               <div className="absolute inset-0 flex items-start justify-center pt-24">
@@ -290,7 +311,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
                 {clock.running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
                 {clock.running ? 'Pause' : 'Resume'}
               </Button>
-              {mode === 'MEASURE' && (
+              {(mode === 'MEASURE' || mode === 'SCROLL') && (
                 <span className="hidden text-xs text-ink-subtle md:inline">Tap an underlined word for its meaning.</span>
               )}
             </div>

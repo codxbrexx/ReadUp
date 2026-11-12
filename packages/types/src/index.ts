@@ -7,7 +7,7 @@ export type IsoDate = string;
 
 export type Role = 'USER' | 'ADMIN';
 export type ReadingGoal = 'SPEED' | 'COMPREHENSION' | 'BALANCED';
-export type PracticeMode = 'MEASURE' | 'PACER' | 'FLASH';
+export type PracticeMode = 'MEASURE' | 'PACER' | 'FLASH' | 'SCROLL';
 export type SessionStatus = 'IN_PROGRESS' | 'COMPLETED';
 
 export interface Paginated<T> {

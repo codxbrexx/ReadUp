@@ -2,7 +2,7 @@
 
 import { MAX_TARGET_WPM, MIN_TARGET_WPM } from '@readup/reading-engine';
 import type { PassageDetail, PracticeMode } from '@readup/types';
-import { Gauge, Play, Zap } from 'lucide-react';
+import { ChevronsDown, Gauge, Play, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Kbd, LevelBadge } from '@/components/ui/data';
 import { SegmentedControl } from '@/components/ui/segmented';
@@ -28,6 +28,12 @@ const MODES: Array<{ value: PracticeMode; title: string; body: string; icon: typ
     title: 'Flash',
     body: 'Words appear one chunk at a time in the same spot. Trains fast word recognition.',
     icon: Zap,
+  },
+  {
+    value: 'SCROLL',
+    title: 'Auto-Scroll',
+    body: 'Text smoothly glides upward at your target reading speed. Keeps your eyes in a steady, relaxed focal zone.',
+    icon: ChevronsDown,
   },
 ];
 
@@ -98,7 +104,7 @@ export function SetupStep({
         <h2 id="mode-title" className="label">
           Choose a mode
         </h2>
-        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-px md:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-px sm:grid-cols-2 lg:grid-cols-4">
           {MODES.map(({ value, title, body, icon: Icon }) => {
             const checked = value === mode;
             return (
@@ -126,16 +132,18 @@ export function SetupStep({
         {mode !== 'MEASURE' && (
           <>
             <WpmControl value={targetWpm} onChange={onTargetWpmChange} />
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="label">Words per step</span>
-              <SegmentedControl
-                label="Words per step"
-                size="sm"
-                options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
-                value={chunkSize}
-                onChange={onChunkSizeChange}
-              />
-            </div>
+            {mode !== 'SCROLL' && (
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="label">Words per step</span>
+                <SegmentedControl
+                  label="Words per step"
+                  size="sm"
+                  options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+                  value={chunkSize}
+                  onChange={onChunkSizeChange}
+                />
+              </div>
+            )}
           </>
         )}
         <div className="flex flex-wrap items-center gap-4">
