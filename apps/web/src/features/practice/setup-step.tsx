@@ -8,7 +8,12 @@ import { Kbd, LevelBadge } from '@/components/ui/data';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { FontSize } from './reader-preferences';
+import {
+  FONT_FAMILY_CLASSES,
+  type FontFamily,
+  type FontSize,
+  type LineSpacing,
+} from './reader-preferences';
 
 const MODES: Array<{ value: PracticeMode; title: string; body: string; icon: typeof Gauge }> = [
   {
@@ -69,6 +74,10 @@ export function SetupStep({
   onChunkSizeChange,
   fontSize,
   onFontSizeChange,
+  fontFamily,
+  onFontFamilyChange,
+  lineSpacing,
+  onLineSpacingChange,
   starting,
   onStart,
 }: {
@@ -81,6 +90,10 @@ export function SetupStep({
   onChunkSizeChange: (size: number) => void;
   fontSize: FontSize;
   onFontSizeChange: (size: FontSize) => void;
+  fontFamily: FontFamily;
+  onFontFamilyChange: (family: FontFamily) => void;
+  lineSpacing: LineSpacing;
+  onLineSpacingChange: (spacing: LineSpacing) => void;
   starting: boolean;
   onStart: () => void;
 }) {
@@ -161,6 +174,38 @@ export function SetupStep({
             onChange={onFontSizeChange}
           />
         </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="label">Reading font</span>
+          <SegmentedControl
+            label="Reading font"
+            size="sm"
+            options={[
+              { value: 'literata' as const, label: 'Literata' },
+              { value: 'editorial' as const, label: 'Source Serif' },
+              { value: 'hyperlegible' as const, label: 'Hyperlegible' },
+              { value: 'mono' as const, label: 'Mono' },
+            ]}
+            value={fontFamily}
+            onChange={onFontFamilyChange}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="label">Line spacing</span>
+          <SegmentedControl
+            label="Line spacing"
+            size="sm"
+            options={[
+              { value: 'compact' as const, label: 'Compact' },
+              { value: 'comfortable' as const, label: 'Comfortable' },
+              { value: 'relaxed' as const, label: 'Relaxed' },
+            ]}
+            value={lineSpacing}
+            onChange={onLineSpacingChange}
+          />
+        </div>
+        <p className={cn('bg-surface-mid px-4 py-3 text-base text-ink-muted', FONT_FAMILY_CLASSES[fontFamily])}>
+          Preview: Clear typography reduces eye strain and helps you sustain focus across longer passages.
+        </p>
         <p className="text-xs text-ink-subtle">
           While reading: <Kbd>Space</Kbd> pause or resume
           {mode !== 'MEASURE' && (

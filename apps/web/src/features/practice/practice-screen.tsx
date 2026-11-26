@@ -20,7 +20,12 @@ import { formatClock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { QuizStep } from './quiz-step';
 import { FlashText, MeasureText, PacerText, ScrollText } from './reader-views';
-import { FONT_SIZE_CLASSES, useReaderPreferences } from './reader-preferences';
+import {
+  FONT_FAMILY_CLASSES,
+  FONT_SIZE_CLASSES,
+  LINE_SPACING_CLASSES,
+  useReaderPreferences,
+} from './reader-preferences';
 import { type ResultView, ResultStep } from './result-step';
 import { SetupStep, WpmControl } from './setup-step';
 import { usePacer } from './use-pacer';
@@ -198,8 +203,13 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
   }
   if (!segmented) return null;
 
-  const fontClass = FONT_SIZE_CLASSES[prefs.fontSize];
+  const fontClass = cn(
+    FONT_SIZE_CLASSES[prefs.fontSize],
+    FONT_FAMILY_CLASSES[prefs.fontFamily],
+    LINE_SPACING_CLASSES[prefs.lineSpacing],
+  );
   const paused = phase === 'reading' && !clock.running;
+  const showPauseOverlay = paused && !selectedWord;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -231,6 +241,10 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
             onChunkSizeChange={prefs.setChunkSize}
             fontSize={prefs.fontSize}
             onFontSizeChange={prefs.setFontSize}
+            fontFamily={prefs.fontFamily}
+            onFontFamilyChange={prefs.setFontFamily}
+            lineSpacing={prefs.lineSpacing}
+            onLineSpacingChange={prefs.setLineSpacing}
             starting={starting || identity.status !== 'ready'}
             onStart={() => void begin()}
           />
@@ -238,7 +252,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
 
         {phase === 'reading' && (
           <div className="relative">
-            <div aria-hidden={paused} className={cn('transition-[filter]', paused && 'pointer-events-none select-none blur-md')}>
+            <div aria-hidden={showPauseOverlay} className={cn('transition-[filter]', showPauseOverlay && 'pointer-events-none select-none blur-md')}>
               {mode === 'MEASURE' && (
                 <MeasureText
                   segmented={segmented}
@@ -251,7 +265,14 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
               {mode === 'PACER' && (
                 <PacerText segmented={segmented} start={pacer.start} end={pacer.end} fontClass={fontClass} reducedMotion={reducedMotion} />
               )}
-              {mode === 'FLASH' && <FlashText tokens={segmented.tokens} start={pacer.start} end={pacer.end} />}
+              {mode === 'FLASH' && (
+                <FlashText
+                  tokens={segmented.tokens}
+                  start={pacer.start}
+                  end={pacer.end}
+                  fontClass={FONT_FAMILY_CLASSES[prefs.fontFamily]}
+                />
+              )}
               {mode === 'SCROLL' && (
                 <ScrollText
                   segmented={segmented}
@@ -269,7 +290,7 @@ export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
                 />
               )}
             </div>
-            {paused && (
+            {showPauseOverlay && (
               <div className="absolute inset-0 flex items-start justify-center pt-24">
                 <div className="ambient-glow flex flex-col items-center gap-4 bg-surface-high/95 p-8 text-center backdrop-blur-[20px]">
                   <span className="label text-primary">Paused</span>

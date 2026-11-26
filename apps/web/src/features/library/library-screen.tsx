@@ -6,11 +6,9 @@ import {
   BookMarked,
   BookOpen,
   CheckCircle2,
-  Clock,
   FilterX,
   Library,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -18,6 +16,7 @@ import { PageHeader } from '@/components/ui/data';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/field';
 import { SegmentedControl } from '@/components/ui/segmented';
+import { useIdentity } from '@/features/auth/auth-store';
 import { useProfile } from '@/features/auth/use-profile';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { api, queryKeys } from '@/lib/api';
@@ -37,6 +36,7 @@ const LEVEL_OPTIONS = [
 ];
 
 export function LibraryScreen() {
+  const identityReady = useIdentity((s) => s.status === 'ready');
   const { data: profile } = useProfile();
   // Learners start at their own level until they pick another filter.
   const [levelChoice, setLevelChoice] = useState<LevelFilter | null>(null);
@@ -51,12 +51,14 @@ export function LibraryScreen() {
 
   const bookmarkedIds = useBookmarksStore((state) => state.bookmarkedIds);
 
+  const effectiveLevel: LevelFilter = activeTab === 'saved' && levelChoice === null ? 'all' : level;
+
   const query = {
-    level: level === 'all' ? undefined : level,
+    level: effectiveLevel === 'all' ? undefined : effectiveLevel,
     topic: topic || undefined,
     search: debouncedSearch || undefined,
-    page,
-    pageSize: PAGE_SIZE,
+    page: activeTab === 'saved' ? 1 : page,
+    pageSize: activeTab === 'saved' ? 50 : PAGE_SIZE,
   };
 
   const passages = useQuery({
@@ -70,7 +72,8 @@ export function LibraryScreen() {
   // Query user session history to mark completed passages
   const sessions = useQuery({
     queryKey: ['sessions', 'history', 'all'],
-    queryFn: () => api.sessions(1, 100),
+    queryFn: () => api.sessions(1, 50),
+    enabled: identityReady && Boolean(profile?.onboarded),
     staleTime: 60_000,
   });
 
@@ -117,7 +120,7 @@ export function LibraryScreen() {
     }
 
     return items;
-  }, [passages.data?.items, activeTab, bookmarkedIds, duration, sortBy]);
+  }, [passages.data, activeTab, bookmarkedIds, duration, sortBy]);
 
   const totalWords = useMemo(
     () => displayedItems.reduce((acc, p) => acc + p.wordCount, 0),

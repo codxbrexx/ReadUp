@@ -74,6 +74,8 @@ export function DashboardScreen() {
           <h2 className="label mb-5">{firstSession ? 'Your first passage' : 'Recommended next'}</h2>
           {recommended.isPending ? (
             <Skeleton className="h-48" />
+          ) : recommended.isError ? (
+            <ErrorState error={recommended.error} onRetry={() => void recommended.refetch()} />
           ) : recommended.data?.passage ? (
             <PassageCard passage={recommended.data.passage} featured />
           ) : (

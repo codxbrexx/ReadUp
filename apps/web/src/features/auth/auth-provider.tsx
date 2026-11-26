@@ -24,15 +24,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const syncedFor = useRef<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const signInWithRetry = (auth: ReturnType<typeof getClientAuth>, attempt = 0) => {
+      signInAnonymously(auth).catch((error: unknown) => {
+        if (cancelled) return;
+        const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+        if (code === 'auth/network-request-failed' && attempt < 3) {
+          timer = setTimeout(() => signInWithRetry(auth, attempt + 1), 1200);
+          return;
+        }
+        setError(identityErrorMessage(error));
+      });
+    };
+
     try {
       const auth = getClientAuth();
-      return onAuthStateChanged(auth, (user) => {
+      const unsubscribe = onAuthStateChanged(auth, (user) => {
         if (user) {
           setReady(user.uid);
           return;
         }
-        signInAnonymously(auth).catch((error: unknown) => setError(identityErrorMessage(error)));
+        signInWithRetry(auth);
       });
+      return () => {
+        cancelled = true;
+        if (timer) clearTimeout(timer);
+        unsubscribe();
+      };
     } catch (error: unknown) {
       setError(identityErrorMessage(error));
     }

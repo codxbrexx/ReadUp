@@ -151,3 +151,4 @@ All unit tests and typechecks pass across all workspaces:
 | `@readup/web` | Jest & TypeScript (`tsc --noEmit`) | **PASS** | 30 / 30 |
 | `functions` | Cloud Functions Adapter (`tsc`) | **PASS** | Compiled Clean |
 | **Total** | | **PASS** | **131 / 131 Tests (100%)** |
+

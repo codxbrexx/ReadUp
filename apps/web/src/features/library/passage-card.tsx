@@ -21,10 +21,9 @@ export function PassageCard({
   const toggleBookmark = useBookmarksStore((state) => state.toggleBookmark);
 
   return (
-    <Link
-      href={`/practice/${passage.id}`}
+    <article
       className={cn(
-        'group relative flex h-full flex-col gap-4 p-6 transition-colors hover:bg-surface-high',
+        'group relative flex h-full flex-col gap-4 p-6 transition-colors hover:bg-surface-high focus-within:ring-2 focus-within:ring-primary/50',
         featured ? 'bg-surface-mid' : 'bg-surface-low',
       )}
     >
@@ -41,16 +40,13 @@ export function PassageCard({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-2">
           <span className="label text-[0.65rem] text-ink-subtle">{passage.topic}</span>
           <button
             type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleBookmark(passage.id);
-            }}
+            onClick={() => toggleBookmark(passage.id)}
             aria-label={isBookmarked ? 'Remove from saved bookmarks' : 'Save passage to bookmarks'}
+            aria-pressed={isBookmarked}
             title={isBookmarked ? 'Remove bookmark' : 'Bookmark passage'}
             className={cn(
               'rounded p-1 text-ink-subtle transition-colors hover:bg-surface-high hover:text-ink',
@@ -65,7 +61,14 @@ export function PassageCard({
           </button>
         </div>
       </div>
-      <h3 className={cn('font-serif leading-snug text-ink', featured ? 'text-3xl' : 'text-2xl')}>{passage.title}</h3>
+      <h3 className={cn('font-serif leading-snug text-ink', featured ? 'text-3xl' : 'text-2xl')}>
+        <Link
+          href={`/practice/${passage.id}`}
+          className="after:absolute after:inset-0 focus:outline-none focus-visible:underline"
+        >
+          {passage.title}
+        </Link>
+      </h3>
       <p className="flex-1 text-sm leading-relaxed text-ink-muted">{passage.summary}</p>
       <div className="flex items-center justify-between gap-3 pt-2 text-xs text-ink-subtle">
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -80,6 +83,6 @@ export function PassageCard({
         </span>
         <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" aria-hidden />
       </div>
-    </Link>
+    </article>
   );
 }

@@ -3,7 +3,7 @@
 /*
  * "Editorial Chronometer" design system (see stitch_readup_design_system/obsidian_monolith).
  * Dark baseline, 0px corners, depth through background shifts instead of lines,
- * Newsreader for reading, Inter for the interface, gold only for the focal point.
+ * Literata for digital reading, Plus Jakarta Sans for the interface, gold only for the focal point.
  */
 @theme {
   --color-surface: #0c0e12;
@@ -45,8 +45,9 @@
 }
 
 @theme inline {
-  --font-serif: var(--font-newsreader), Georgia, 'Times New Roman', serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-sans-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -104,6 +105,22 @@
 
   .ambient-glow {
     box-shadow: 0 0 40px color-mix(in srgb, var(--color-primary) 5%, transparent);
+  }
+
+  .font-reader-literata {
+    font-family: var(--font-literata), Georgia, 'Times New Roman', serif;
+  }
+
+  .font-reader-editorial {
+    font-family: var(--font-editorial), Georgia, 'Times New Roman', serif;
+  }
+
+  .font-reader-hyperlegible {
+    font-family: var(--font-hyperlegible), var(--font-sans-ui), system-ui, sans-serif;
+  }
+
+  .font-reader-mono {
+    font-family: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
   }
 }
 

@@ -11,7 +11,12 @@ import { PageSpinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/field';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { useProfile, useUpdateProfile } from '@/features/auth/use-profile';
-import { type FontSize, useReaderPreferences } from '@/features/practice/reader-preferences';
+import {
+  type FontFamily,
+  type FontSize,
+  type LineSpacing,
+  useReaderPreferences,
+} from '@/features/practice/reader-preferences';
 import { errorMessage } from '@/lib/api-client';
 
 const GOAL_LABELS: Record<ReadingGoal, string> = {
@@ -142,6 +147,33 @@ function ReadingPreferences() {
           ]}
           value={prefs.fontSize}
           onChange={prefs.setFontSize}
+        />
+      </div>
+      <div className="flex flex-col gap-3">
+        <span className="label">Reading font</span>
+        <SegmentedControl<FontFamily>
+          label="Reading font"
+          options={[
+            { value: 'literata', label: 'Literata' },
+            { value: 'editorial', label: 'Source Serif' },
+            { value: 'hyperlegible', label: 'Hyperlegible' },
+            { value: 'mono', label: 'Mono' },
+          ]}
+          value={prefs.fontFamily}
+          onChange={prefs.setFontFamily}
+        />
+      </div>
+      <div className="flex flex-col gap-3">
+        <span className="label">Line spacing</span>
+        <SegmentedControl<LineSpacing>
+          label="Line spacing"
+          options={[
+            { value: 'compact', label: 'Compact' },
+            { value: 'comfortable', label: 'Comfortable' },
+            { value: 'relaxed', label: 'Relaxed' },
+          ]}
+          value={prefs.lineSpacing}
+          onChange={prefs.setLineSpacing}
         />
       </div>
       <div className="flex flex-col gap-3">

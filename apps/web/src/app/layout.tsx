@@ -1,11 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Newsreader } from 'next/font/google';
+import {
+  Atkinson_Hyperlegible,
+  JetBrains_Mono,
+  Literata,
+  Plus_Jakarta_Sans,
+  Source_Serif_4,
+} from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', display: 'swap' });
+const plusJakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans-ui', display: 'swap' });
+const literata = Literata({ subsets: ['latin'], variable: '--font-literata', display: 'swap' });
+const sourceSerif = Source_Serif_4({ subsets: ['latin'], variable: '--font-editorial', display: 'swap' });
+const hyperlegible = Atkinson_Hyperlegible({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-hyperlegible',
+  display: 'swap',
+});
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono-code', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'ReadUp: read faster, understand more', template: '%s · ReadUp' },
@@ -20,7 +34,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+    <html
+      lang="en"
+      className={`${plusJakarta.variable} ${literata.variable} ${sourceSerif.variable} ${hyperlegible.variable} ${jetbrainsMono.variable}`}
+    >
       <body>
         <Providers>{children}</Providers>
       </body>

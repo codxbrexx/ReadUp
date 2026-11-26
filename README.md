@@ -35,9 +35,7 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 
-pnpm emulators   # terminal 1: Auth and Firestore emulators (UI at http://127.0.0.1:4000)
-pnpm seed        # terminal 2, once: 12 passages with quizzes and a 110-word dictionary
-pnpm dev         # web on http://localhost:3000, API on http://localhost:3001/api
+pnpm dev         # starts emulators, seeds data, API (http://localhost:3001/api), and web (http://localhost:3000)
 ```
 
 The local project id is `demo-readup`, which the emulators run entirely offline. Emulator data is
