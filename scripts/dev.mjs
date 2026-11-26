@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const children = [];
 let shuttingDown = false;
 
-function isPortOpen(port, host = '127.0.0.1') {
+function tryConnect(port, host) {
   return new Promise((resolve) => {
     const socket = net.createConnection({ port, host });
     socket.once('connect', () => {
@@ -18,6 +18,10 @@ function isPortOpen(port, host = '127.0.0.1') {
       resolve(false);
     });
   });
+}
+
+async function isPortOpen(port) {
+  return (await tryConnect(port, '127.0.0.1')) || (await tryConnect(port, '::1'));
 }
 
 async function waitForPort(port, label, timeoutMs = 45_000) {
@@ -95,19 +99,36 @@ async function main() {
     path.join(root, 'apps', 'api'),
   );
 
-  console.log('[dev] Starting API (http://localhost:3001/api) and Web (http://localhost:3000)...');
-  spawnManaged(
-    'api',
-    path.join(root, 'apps', 'api', 'node_modules', '.bin', 'nest'),
-    ['start', '--watch'],
-    path.join(root, 'apps', 'api'),
-  );
-  spawnManaged(
-    'web',
-    path.join(root, 'apps', 'web', 'node_modules', '.bin', 'next'),
-    ['dev', '--port', '3000'],
-    path.join(root, 'apps', 'web'),
-  );
+  const apiUp = await isPortOpen(3001);
+  const webUp = await isPortOpen(3000);
+
+  if (apiUp) {
+    console.log('[dev] API is already running on http://localhost:3001/api (reusing).');
+  } else {
+    console.log('[dev] Starting API on http://localhost:3001/api...');
+    spawnManaged(
+      'api',
+      path.join(root, 'apps', 'api', 'node_modules', '.bin', 'nest'),
+      ['start', '--watch'],
+      path.join(root, 'apps', 'api'),
+    );
+  }
+
+  if (webUp) {
+    console.log('[dev] Web is already running on http://localhost:3000 (reusing).');
+  } else {
+    console.log('[dev] Starting Web on http://localhost:3000...');
+    spawnManaged(
+      'web',
+      path.join(root, 'apps', 'web', 'node_modules', '.bin', 'next'),
+      ['dev', '--port', '3000'],
+      path.join(root, 'apps', 'web'),
+    );
+  }
+
+  if (children.length === 0) {
+    console.log('[dev] All services are already running.');
+  }
 }
 
 main().catch((err) => {
