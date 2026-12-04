@@ -3,12 +3,19 @@
 ReadUp is a training gym for English reading. Each session measures how fast you read **and** how
 much you understood, then tells you exactly what to practise next.
 
+- **Read freely** in the reading room. Paste personal text or use **Read untimed** on a library card.
+- **Learn a first word** with six guided sound, sentence and story lessons, optional spoken models and retryable comprehension checks.
+- **Play** Word match and Sentence builder in three-round games. This browser remembers lesson completions and personal bests.
 - **Measure** your real reading speed (self-paced, the clock stops when you pause).
-- **Train** with a Pacer highlight or Flash mode at a target speed.
+- **Train** with a Pacer highlight, Flash mode or Scroll mode at a target speed.
 - **Prove** understanding with a short quiz; the headline metric is the Effective Reading Rate
   (WPM x comprehension).
 - **Improve** with one clear recommendation after every session, streaks, progress charts and a
   spaced-repetition vocabulary built from words you tapped while reading.
+
+The [proposed product roadmap](docs/reading-roadmap/README.md) contains separate phase and feature specifications for future work, including the [Spelling Studio](docs/reading-roadmap/features/4.1-spelling-studio.md) and a [level-by-level curriculum](docs/reading-roadmap/curriculum.md).
+
+The [phase plan](plan/README.md) includes pseudocode, behavior examples and a [verification record](plan/04-verification.md).
 
 Product requirements and acceptance tests: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
@@ -24,7 +31,7 @@ Product requirements and acceptance tests: [`docs/REQUIREMENTS.md`](docs/REQUIRE
 
 The browser never talks to Firestore directly (the security rules deny it). It signs in with
 Firebase Auth and calls the API with the ID token; the API owns grading, timing checks and
-analytics, so quiz answers never reach the browser.
+analytics, so timed quiz answers stay on the server until submission. The beginner lessons use client-side answer keys for immediate teaching feedback.
 
 ## Quick start (no Firebase account needed)
 
@@ -64,7 +71,7 @@ Run from the repository root.
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Builds the shared packages, then runs API and web in watch mode |
+| `pnpm dev` | Builds shared packages, starts local emulators if needed, seeds the library and runs API and web |
 | `pnpm emulators` | Starts the Firebase Auth and Firestore emulators |
 | `pnpm seed` | Loads the passage library and dictionary (idempotent) |
 | `pnpm make-admin <id>` | Gives a learner the administrator role |

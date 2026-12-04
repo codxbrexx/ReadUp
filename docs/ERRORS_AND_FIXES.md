@@ -1,5 +1,14 @@
 # ReadUp — Errors, Root Causes & Implemented Fixes Report
 
+## Reading activities
+
+- **A library passage is unavailable.** The untimed reader surfaces the API error and offers retry, library navigation and personal text. Check the public passage endpoint when only library content fails.
+- **A device has no voice available.** The lesson shows an audio status message. The sound guide, story, question and feedback remain usable in writing.
+- **Completion markers disappear after reload.** In a browser that blocks storage, the current page keeps completion and scores in memory. Normal browsing saves each achieved result by stable activity ID.
+- **A game result is lower after retrying.** A first-check success earns one point. The player can retry every missed round. Completing another run updates the device best only when it improves.
+
+The [verification record](../plan/04-verification.md) lists the checks for these paths.
+
 This document provides a comprehensive report of all investigated production bugs, CI/CD pipeline failures, and newly implemented features aligned with `blueprint.md` and `srs.md`.
 
 ---
