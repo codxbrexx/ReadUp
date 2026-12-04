@@ -1,5 +1,5 @@
 import type { LevelSlug } from '@readup/reading-engine';
-import type { PassageQuery, QuizAnswer } from '@readup/types';
+import type { PassageDurationFilter, PassageQuery, PassageSortOption, QuizAnswer } from '@readup/types';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -20,6 +20,16 @@ import { LEVEL_SLUGS } from '../../users/update-profile.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
+const DURATION_FILTERS: PassageDurationFilter[] = ['quick', 'standard', 'indepth'];
+const SORT_OPTIONS: PassageSortOption[] = [
+  'default',
+  'shortest',
+  'longest',
+  'words-asc',
+  'words-desc',
+  'alpha',
+];
+
 export class PassageQueryDto extends PaginationQueryDto implements PassageQuery {
   @IsOptional()
   @IsIn(LEVEL_SLUGS)
@@ -37,6 +47,20 @@ export class PassageQueryDto extends PaginationQueryDto implements PassageQuery 
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @IsOptional()
+  @IsIn(DURATION_FILTERS)
+  duration?: PassageDurationFilter;
+
+  @IsOptional()
+  @IsIn(SORT_OPTIONS)
+  sort?: PassageSortOption;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(2000)
+  ids?: string;
 }
 
 export class QuizAnswerDto implements QuizAnswer {
