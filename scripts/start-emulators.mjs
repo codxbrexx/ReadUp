@@ -7,6 +7,16 @@ const root = path.resolve(import.meta.dirname, '..');
 const firebaseBin = path.join(root, 'node_modules', '.bin', 'firebase');
 const cacheDir = path.join(os.homedir(), '.cache', 'firebase', 'emulators');
 
+function parseOnlyFlag() {
+  const idx = process.argv.indexOf('--only');
+  const raw = idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1] : 'auth,firestore';
+  const items = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s === 'auth' || s === 'firestore');
+  return items.length > 0 ? Array.from(new Set(items)) : ['auth', 'firestore'];
+}
+
 function findCachedFirestoreJar() {
   if (!fs.existsSync(cacheDir)) return null;
   const jars = fs
@@ -18,7 +28,11 @@ function findCachedFirestoreJar() {
 }
 
 const children = [];
-function shutdown(signal) {
+let stopping = false;
+
+function shutdown(signal, exitCode) {
+  if (stopping) return;
+  stopping = true;
   for (const child of children) {
     if (!child.killed && child.pid) {
       try {
@@ -28,14 +42,35 @@ function shutdown(signal) {
       }
     }
   }
+  if (typeof exitCode === 'number') {
+    setTimeout(() => process.exit(exitCode), 250);
+  }
 }
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+process.on('SIGINT', () => shutdown('SIGINT', 0));
+process.on('SIGTERM', () => shutdown('SIGTERM', 0));
+
+function attachHandlers(name, child) {
+  child.on('error', (err) => {
+    console.error(`[emulators:${name}] failed to start:`, err.message);
+    shutdown('SIGTERM', 1);
+  });
+  child.on('exit', (code) => {
+    if (!stopping) {
+      shutdown('SIGTERM', code ?? 0);
+    }
+  });
+}
+
+const only = parseOnlyFlag();
+const wantsAuth = only.includes('auth');
+const wantsFirestore = only.includes('firestore');
 
 const expectedJar = path.join(cacheDir, 'cloud-firestore-emulator-v1.19.8.jar');
 const cachedJar = findCachedFirestoreJar();
+const canUseFirebaseCliForAll = !wantsFirestore || fs.existsSync(expectedJar) || !cachedJar;
 
-if (fs.existsSync(expectedJar) || !cachedJar) {
+if (canUseFirebaseCliForAll) {
   const emu = spawn(
     firebaseBin,
     [
@@ -43,33 +78,42 @@ if (fs.existsSync(expectedJar) || !cachedJar) {
       '--project',
       'demo-readup',
       '--only',
-      'auth,firestore',
+      only.join(','),
       '--import=./.firebase-data',
       '--export-on-exit',
     ],
     { cwd: root, stdio: 'inherit', detached: true },
   );
   children.push(emu);
-  emu.on('exit', (code) => process.exit(code ?? 0));
+  attachHandlers('cli', emu);
 } else {
+  // Fallback when a different cached Firestore emulator JAR version is present.
+  // Keep Auth import/export flags via Firebase CLI and wire explicit error cleanup for both children.
   console.log(`Using cached Firestore emulator: ${path.basename(cachedJar)}`);
   const firestore = spawn('java', ['-jar', cachedJar, '--host=127.0.0.1', '--port=8080'], {
     cwd: root,
     stdio: 'inherit',
     detached: true,
   });
-  const auth = spawn(
-    firebaseBin,
-    ['emulators:start', '--project', 'demo-readup', '--only', 'auth'],
-    { cwd: root, stdio: 'inherit', detached: true },
-  );
-  children.push(firestore, auth);
+  children.push(firestore);
 
-  const onExit = (code) => {
-    shutdown('SIGTERM');
-    process.exit(code ?? 0);
-  };
-  firestore.on('exit', onExit);
-  auth.on('exit', onExit);
+  if (wantsAuth) {
+    const auth = spawn(
+      firebaseBin,
+      [
+        'emulators:start',
+        '--project',
+        'demo-readup',
+        '--only',
+        'auth',
+        '--import=./.firebase-data',
+        '--export-on-exit',
+      ],
+      { cwd: root, stdio: 'inherit', detached: true },
+    );
+    children.push(auth);
+    attachHandlers('auth', auth);
+  }
+
+  attachHandlers('firestore', firestore);
 }
-
