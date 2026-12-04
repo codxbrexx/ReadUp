@@ -20,10 +20,10 @@
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "functions:prepare": "node scripts/prepare-functions.mjs",
     "functions:build": "pnpm --filter @readup/reading-engine build && pnpm --filter @readup/types build && pnpm --filter @readup/api build && node scripts/prepare-functions.mjs && npm --prefix functions install --no-audit --no-fund && npm --prefix functions run build",
-    "deploy:functions": "firebase deploy --only functions --project readup-b3408",
+    "deploy:functions": "pnpm functions:build && firebase deploy --only functions --project readup-b3408",
     "deploy:hosting": "pnpm --filter @readup/web build && firebase deploy --only hosting --project readup-b3408",
     "deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes --project readup-b3408",
-    "deploy:all": "pnpm build && firebase deploy --project readup-b3408"
+    "deploy:all": "pnpm build && pnpm functions:build && firebase deploy --project readup-b3408"
   },
   "devDependencies": {
     "firebase-tools": "^14.5.0",
