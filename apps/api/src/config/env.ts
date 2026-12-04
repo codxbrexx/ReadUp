@@ -3,6 +3,7 @@ export interface AppConfig {
   nodeEnv: 'development' | 'production' | 'test';
   webOrigins: string[];
   throttleLimit: number;
+  trustProxy: boolean | number | string;
   firebase: {
     projectId: string;
     clientEmail?: string;
@@ -70,11 +71,24 @@ export function loadConfig(env: Record<string, unknown> = process.env): AppConfi
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const rawTrustProxy = readString(env.TRUST_PROXY);
+  let trustProxy: boolean | number | string;
+  if (rawTrustProxy !== undefined) {
+    if (rawTrustProxy === 'false' || rawTrustProxy === '0') trustProxy = false;
+    else if (rawTrustProxy === 'true') trustProxy = true;
+    else if (/^\d+$/.test(rawTrustProxy)) trustProxy = Number(rawTrustProxy);
+    else trustProxy = rawTrustProxy;
+  } else {
+    // Only trust a single ingress hop automatically when managed GCP runtime markers are present.
+    trustProxy = (readString(env.K_SERVICE) ?? readString(env.FUNCTION_TARGET)) ? 1 : false;
+  }
+
   return {
     port: readInt(env.PORT, 'PORT', 3001),
     nodeEnv,
     webOrigins,
     throttleLimit: readInt(env.THROTTLE_LIMIT, 'THROTTLE_LIMIT', 120),
+    trustProxy,
     firebase: { projectId, clientEmail, privateKey, usingEmulator },
   };
 }

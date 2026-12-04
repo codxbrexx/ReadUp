@@ -9,6 +9,7 @@ describe('loadConfig', () => {
       nodeEnv: 'development',
       webOrigins: ['http://localhost:3000'],
       throttleLimit: 120,
+      trustProxy: false,
       firebase: {
         projectId: 'demo-readup',
         clientEmail: undefined,

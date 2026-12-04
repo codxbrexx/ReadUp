@@ -12,7 +12,10 @@ export function setupApp(app: INestApplication): AppConfig {
 
   const httpAdapter = app.getHttpAdapter();
   if (httpAdapter?.getType?.() === 'express') {
-    (httpAdapter.getInstance() as { set: (setting: string, val: unknown) => void }).set('trust proxy', 1);
+    (httpAdapter.getInstance() as { set: (setting: string, val: unknown) => void }).set(
+      'trust proxy',
+      config.trustProxy,
+    );
   }
 
   app.setGlobalPrefix(API_PREFIX);
