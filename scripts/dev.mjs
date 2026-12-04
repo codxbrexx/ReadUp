@@ -33,9 +33,9 @@ async function waitForPort(port, label, timeoutMs = 45_000) {
   throw new Error(`Timed out waiting for ${label} on port ${port}`);
 }
 
-function runSyncLike(cmd, args, cwd) {
+function runSyncLike(cmd, args, cwd, envOverrides = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, stdio: 'inherit' });
+    const child = spawn(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...envOverrides } });
     child.on('exit', (code) => {
       if (code === 0) resolve();
       else reject(new Error(`${cmd} ${args.join(' ')} exited with code ${code}`));
@@ -83,11 +83,20 @@ async function main() {
 
   const authUp = await isPortOpen(9099);
   const firestoreUp = await isPortOpen(8080);
-  if (!authUp || !firestoreUp) {
-    console.log('[dev] Starting Firebase Auth & Firestore emulators...');
-    spawnManaged('emulators', 'node', [path.join(root, 'scripts', 'start-emulators.mjs')], root);
-    await waitForPort(8080, 'Firestore emulator');
-    await waitForPort(9099, 'Firebase Auth emulator');
+  const missingEmulators = [
+    ...(!authUp ? ['auth'] : []),
+    ...(!firestoreUp ? ['firestore'] : []),
+  ];
+  if (missingEmulators.length > 0) {
+    console.log(`[dev] Starting Firebase emulator(s): ${missingEmulators.join(', ')}...`);
+    spawnManaged(
+      'emulators',
+      'node',
+      [path.join(root, 'scripts', 'start-emulators.mjs'), '--only', missingEmulators.join(',')],
+      root,
+    );
+    if (!firestoreUp) await waitForPort(8080, 'Firestore emulator');
+    if (!authUp) await waitForPort(9099, 'Firebase Auth emulator');
   } else {
     console.log('[dev] Firebase emulators already running.');
   }
@@ -97,6 +106,10 @@ async function main() {
     path.join(root, 'apps', 'api', 'node_modules', '.bin', 'ts-node'),
     ['--transpile-only', 'src/seed/seed.ts'],
     path.join(root, 'apps', 'api'),
+    {
+      FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080',
+      FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099',
+    },
   );
 
   const apiUp = await isPortOpen(3001);
