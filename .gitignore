@@ -14,9 +14,10 @@ ONBOARDING.md
 dist/
 build/
 .next/
+.next-playwright/
 .turbo/
 *.tsbuildinfo
-
+plan
 # Environment
 .env
 .env.local
