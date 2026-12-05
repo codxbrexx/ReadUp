@@ -2,7 +2,7 @@
 
 import type { DisplayToken, SegmentedText } from '@readup/reading-engine';
 import type { GlossaryEntry } from '@readup/types';
-import { Fragment, memo, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Splits '"harvests,' into '"', 'harvests' and ',' so only the word itself is interactive. */
@@ -11,7 +11,7 @@ function splitPunctuation(text: string): [string, string, string] {
   return match ? [match[1] ?? '', match[2] ?? '', match[3] ?? ''] : ['', text, ''];
 }
 
-function Paragraphs({
+const Paragraphs = memo(function Paragraphs({
   segmented,
   fontClass,
   renderToken,
@@ -34,7 +34,7 @@ function Paragraphs({
       ))}
     </div>
   );
-}
+});
 
 /** Measure mode: the full text at the reader's own pace, with glossary words as buttons. */
 export const MeasureText = memo(function MeasureText({
@@ -50,36 +50,35 @@ export const MeasureText = memo(function MeasureText({
   selectedWord: string | null;
   onSelectWord: (entry: GlossaryEntry) => void;
 }) {
-  return (
-    <Paragraphs
-      segmented={segmented}
-      fontClass={fontClass}
-      renderToken={(token) => {
-        const entry = glossary[token.normalized];
-        if (!entry) return token.text;
-        const [before, word, after] = splitPunctuation(token.text);
-        return (
-          <>
-            {before}
-            <button
-              type="button"
-              onClick={() => onSelectWord(entry)}
-              aria-haspopup="dialog"
-              aria-pressed={selectedWord === entry.word}
-              className={cn(
-                'cursor-help text-ink underline decoration-primary/60 decoration-dotted decoration-2 underline-offset-[0.3em] transition-colors hover:text-primary',
-                selectedWord === entry.word && 'bg-primary/15 text-primary',
-              )}
-            >
-              {word}
-              <span className="sr-only"> (show definition)</span>
-            </button>
-            {after}
-          </>
-        );
-      }}
-    />
+  const renderToken = useCallback(
+    (token: DisplayToken) => {
+      const entry = glossary[token.normalized];
+      if (!entry) return token.text;
+      const [before, word, after] = splitPunctuation(token.text);
+      return (
+        <>
+          {before}
+          <button
+            type="button"
+            onClick={() => onSelectWord(entry)}
+            aria-haspopup="dialog"
+            aria-pressed={selectedWord === entry.word}
+            className={cn(
+              'cursor-help text-ink underline decoration-primary/60 decoration-dotted decoration-2 underline-offset-[0.3em] transition-colors hover:text-primary',
+              selectedWord === entry.word && 'bg-primary/15 text-primary',
+            )}
+          >
+            {word}
+            <span className="sr-only"> (show definition)</span>
+          </button>
+          {after}
+        </>
+      );
+    },
+    [glossary, selectedWord, onSelectWord],
   );
+
+  return <Paragraphs segmented={segmented} fontClass={fontClass} renderToken={renderToken} />;
 });
 
 type TokenState = 'past' | 'current' | 'upcoming';
@@ -291,33 +290,12 @@ export function ScrollText({
         onScroll={onScroll}
         className="max-h-[calc(100dvh-13rem)] overflow-y-auto px-4 pt-[20vh] pb-[40vh] [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_85%,transparent)]"
       >
-        <Paragraphs
+        <MeasureText
           segmented={segmented}
+          glossary={glossary}
           fontClass={fontClass}
-          renderToken={(token) => {
-            const entry = glossary[token.normalized];
-            if (!entry) return token.text;
-            const [before, word, after] = splitPunctuation(token.text);
-            return (
-              <>
-                {before}
-                <button
-                  type="button"
-                  onClick={() => onSelectWord(entry)}
-                  aria-haspopup="dialog"
-                  aria-pressed={selectedWord === entry.word}
-                  className={cn(
-                    'cursor-help text-ink underline decoration-primary/60 decoration-dotted decoration-2 underline-offset-[0.3em] transition-colors hover:text-primary',
-                    selectedWord === entry.word && 'bg-primary/15 text-primary',
-                  )}
-                >
-                  {word}
-                  <span className="sr-only"> (show definition)</span>
-                </button>
-                {after}
-              </>
-            );
-          }}
+          selectedWord={selectedWord}
+          onSelectWord={onSelectWord}
         />
       </div>
     </div>
