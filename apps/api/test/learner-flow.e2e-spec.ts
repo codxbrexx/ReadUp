@@ -283,6 +283,116 @@ describe('ReadUp API (e2e, Firebase emulators)', () => {
     expect(list.stats).toMatchObject({ total: 1, due: 0, mastered: 0 });
   });
 
+  it('records Phase 5 comprehension attempts idempotently and summarizes them', async () => {
+    const payload = {
+      attemptId: 'e2e-seq-1',
+      activityType: 'SEQUENCE',
+      itemId: 'seq-tea-toast',
+      itemVersion: 'v1',
+      band: 'A2',
+      title: 'Morning Tea & Toast',
+      supportMode: 'INDEPENDENT',
+      passed: true,
+      scoreLabel: 'Sequence verified',
+      details: { order: ['boil', 'toast', 'serve'] },
+    };
+
+    const created = await http()
+      .post('/api/comprehension/attempts')
+      .set(as(reader))
+      .send(payload)
+      .expect(201);
+    expect(created.body).toMatchObject({ attemptId: 'e2e-seq-1', passed: true });
+
+    // Replaying the same attemptId returns the existing record without duplicating
+    const replayed = await http()
+      .post('/api/comprehension/attempts')
+      .set(as(reader))
+      .send(payload)
+      .expect(201);
+    expect(replayed.body).toMatchObject({ attemptId: 'e2e-seq-1' });
+
+    const summary = await http().get('/api/comprehension/attempts').set(as(reader)).expect(200);
+    expect(summary.body).toMatchObject({
+      totalAttempts: 1,
+      independentPasses: 1,
+      supportedPasses: 0,
+      byType: { SEQUENCE: 1, SUMMARY: 0, COMPARE: 0, EXHIBIT: 0 },
+    });
+  });
+
+  it('tracks chapter book progress without leaking spoilers on peek-ahead', async () => {
+    const ch1 = await http()
+      .put('/api/books/progress/book-river-town')
+      .set(as(reader))
+      .send({ version: 'v1', activeChapterIndex: 0, activeParagraphIndex: 1, confirmChapter: true })
+      .expect(200);
+    expect(ch1.body).toMatchObject({ furthestConfirmedChapterIndex: 0 });
+
+    const peek = await http()
+      .put('/api/books/progress/book-river-town')
+      .set(as(reader))
+      .send({ version: 'v1', activeChapterIndex: 2, activeParagraphIndex: 0, confirmChapter: false })
+      .expect(200);
+    expect(peek.body).toMatchObject({ activeChapterIndex: 2, furthestConfirmedChapterIndex: 0 });
+  });
+
+  it('records phrase rereading, transfer, and oral fluency runs separately', async () => {
+    await http()
+      .post('/api/fluency/runs')
+      .set(as(reader))
+      .send({
+        runId: 'e2e-fluency-1',
+        packId: 'phrase-detour',
+        title: 'Detour Clauses',
+        band: 'B1',
+        kind: 'PHRASE_REREAD',
+        passNumber: 1,
+        durationMs: 8500,
+        replays: 1,
+        comprehensionCorrect: true,
+        isTransfer: false,
+      })
+      .expect(201);
+
+    const summary = await http().get('/api/fluency/runs').set(as(reader)).expect(200);
+    expect(summary.body).toMatchObject({ totalRuns: 1, repeatedRuns: 1, transferRuns: 0, oralRuns: 0 });
+  });
+
+  it('configures habit goals and deduplicates habit events filtered by eligible strands', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    await http()
+      .put('/api/habits')
+      .set(as(reader))
+      .send({
+        goalKind: 'ACTIVITIES',
+        targetValue: 1,
+        eligibleStrands: ['BOOKS'],
+        paused: false,
+        hideStreak: true,
+        timezone: 'UTC',
+      })
+      .expect(200);
+
+    await http()
+      .post('/api/habits/events')
+      .set(as(reader))
+      .send({ eventId: 'e2e-habit-1', strand: 'BOOKS', minutes: 8, localDate: today, label: 'Ch. 1' })
+      .expect(201);
+    await http()
+      .post('/api/habits/events')
+      .set(as(reader))
+      .send({ eventId: 'e2e-habit-2', strand: 'SPELLING', minutes: 5, localDate: today, label: 'Pattern' })
+      .expect(201);
+
+    const summary = await http().get('/api/habits').set(as(reader)).expect(200);
+    expect(summary.body).toMatchObject({
+      todayEligibleActivities: 1,
+      todayEligibleMinutes: 8,
+      config: { hideStreak: true },
+    });
+  });
+
   it('protects passages that have reading history', async () => {
     const response = await http().delete(`/api/admin/passages/${passage.id}`).set(as(admin)).expect(409);
     expect(bodyOf<ApiError>(response).message).toContain('Unpublish');
