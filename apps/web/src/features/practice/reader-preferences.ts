@@ -59,6 +59,18 @@ export const useReaderPreferences = create<ReaderPreferences>()(
     {
       name: 'readup-reader-preferences',
       version: 2,
+      migrate: (persistedState) => {
+        const raw = (typeof persistedState === 'object' && persistedState !== null
+          ? persistedState
+          : {}) as Partial<ReaderPreferences>;
+        return {
+          mode: raw.mode ?? 'MEASURE',
+          chunkSize: typeof raw.chunkSize === 'number' ? raw.chunkSize : 1,
+          fontSize: raw.fontSize ?? 'md',
+          fontFamily: raw.fontFamily ?? 'literata',
+          lineSpacing: raw.lineSpacing ?? 'comfortable',
+        } as ReaderPreferences;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: ({ mode, chunkSize, fontSize, fontFamily, lineSpacing }) => ({
         mode,
