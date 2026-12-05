@@ -70,6 +70,10 @@ export function PassageCard({
         </Link>
       </h3>
       <p className="flex-1 text-sm leading-relaxed text-ink-muted">{passage.summary}</p>
+      <Link href={`/read?passage=${encodeURIComponent(passage.id)}`} aria-label={`Read ${passage.title} untimed`}
+        className="relative z-10 w-fit text-sm text-primary underline underline-offset-4">
+        Read untimed
+      </Link>
       <div className="flex items-center justify-between gap-3 pt-2 text-xs text-ink-subtle">
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="whitespace-nowrap">{formatNumber(passage.wordCount)} words</span>

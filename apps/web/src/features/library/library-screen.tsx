@@ -11,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/data';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/field';
@@ -52,11 +52,15 @@ export function LibraryScreen() {
   const bookmarkedIds = useBookmarksStore((state) => state.bookmarkedIds);
 
   const effectiveLevel: LevelFilter = activeTab === 'saved' && levelChoice === null ? 'all' : level;
+  const noBookmarks = activeTab === 'saved' && bookmarkedIds.length === 0;
 
   const query = {
     level: effectiveLevel === 'all' ? undefined : effectiveLevel,
     topic: topic || undefined,
     search: debouncedSearch || undefined,
+    duration: duration === 'all' ? undefined : duration,
+    sort: sortBy === 'default' ? undefined : sortBy,
+    ids: activeTab === 'saved' && bookmarkedIds.length > 0 ? bookmarkedIds.join(',') : undefined,
     page: activeTab === 'saved' ? 1 : page,
     pageSize: activeTab === 'saved' ? 50 : PAGE_SIZE,
   };
@@ -64,6 +68,7 @@ export function LibraryScreen() {
   const passages = useQuery({
     queryKey: queryKeys.passages(query),
     queryFn: () => api.passages(query),
+    enabled: !noBookmarks,
     placeholderData: keepPreviousData,
   });
 
@@ -87,17 +92,15 @@ export function LibraryScreen() {
     return ids;
   }, [sessions.data]);
 
-  // Client-side filtering and sorting for interactive exploration
+  // Client-side mirror filter/sort over validated array items (server applies filters/sort pre-pagination too).
   const displayedItems = useMemo(() => {
-    if (!passages.data?.items) return [];
+    if (noBookmarks) return [];
+    if (!passages.data || !Array.isArray(passages.data.items)) return [];
     let items = [...passages.data.items];
 
-    // Filter by saved / bookmarked tab
     if (activeTab === 'saved') {
       items = items.filter((p) => bookmarkedIds.includes(p.id));
     }
-
-    // Filter by duration
     if (duration === 'quick') {
       items = items.filter((p) => p.estimatedMinutes <= 2);
     } else if (duration === 'standard') {
@@ -106,7 +109,6 @@ export function LibraryScreen() {
       items = items.filter((p) => p.estimatedMinutes >= 5);
     }
 
-    // Sort
     if (sortBy === 'shortest') {
       items.sort((a, b) => a.estimatedMinutes - b.estimatedMinutes);
     } else if (sortBy === 'longest') {
@@ -120,7 +122,7 @@ export function LibraryScreen() {
     }
 
     return items;
-  }, [passages.data, activeTab, bookmarkedIds, duration, sortBy]);
+  }, [passages.data, noBookmarks, activeTab, bookmarkedIds, duration, sortBy]);
 
   const totalWords = useMemo(
     () => displayedItems.reduce((acc, p) => acc + p.wordCount, 0),
@@ -138,7 +140,7 @@ export function LibraryScreen() {
       : 1;
 
   const isFiltered =
-    level !== 'all' ||
+    effectiveLevel !== 'all' ||
     topic !== '' ||
     debouncedSearch !== '' ||
     duration !== 'all' ||
@@ -160,7 +162,12 @@ export function LibraryScreen() {
       <PageHeader
         eyebrow="Library"
         title="Choose what to read"
-        description="Every passage is graded by level and ends with a short comprehension quiz. Underlined words have definitions you can save."
+        description="Choose a title for timed practice and a quiz, or choose Read untimed to read at your own pace."
+        actions={
+          <ButtonLink href="/explore" variant="secondary" size="sm">
+            Explore levels &amp; sampler
+          </ButtonLink>
+        }
       />
 
       {/* View Tabs: All Passages vs Bookmarked */}
@@ -213,7 +220,7 @@ export function LibraryScreen() {
         <SegmentedControl
           label="Filter by level"
           options={LEVEL_OPTIONS}
-          value={level}
+          value={effectiveLevel}
           onChange={(value) => {
             setLevelChoice(value);
             setPage(1);
@@ -260,6 +267,7 @@ export function LibraryScreen() {
               value={duration}
               onChange={(event) => {
                 setDuration(event.target.value as DurationFilter);
+                setPage(1);
               }}
             >
               <option value="all">All lengths</option>
@@ -275,6 +283,7 @@ export function LibraryScreen() {
               value={sortBy}
               onChange={(event) => {
                 setSortBy(event.target.value as SortOption);
+                setPage(1);
               }}
             >
               <option value="default">Sort: Recommended</option>
@@ -313,37 +322,52 @@ export function LibraryScreen() {
         )}
       </div>
 
-      {passages.isPending ? (
+      {!noBookmarks && passages.isPending ? (
         <div className="grid gap-px sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-60" />
           ))}
         </div>
-      ) : passages.isError ? (
+      ) : !noBookmarks && passages.isError ? (
         <ErrorState error={passages.error} onRetry={() => void passages.refetch()} />
-      ) : !passages.data || !Array.isArray(passages.data.items) ? (
+      ) : !noBookmarks && (!passages.data || !Array.isArray(passages.data.items)) ? (
         <ErrorState
           error={new Error('Unable to load passages right now. Please try again.')}
           onRetry={() => void passages.refetch()}
         />
       ) : displayedItems.length === 0 ? (
-        <EmptyState
-          icon={activeTab === 'saved' ? <BookMarked className="size-7" /> : <BookOpen className="size-7" />}
-          title={activeTab === 'saved' ? 'No bookmarked passages yet' : 'No passages match'}
-          action={
-            isFiltered ? (
-              <Button variant="secondary" size="sm" onClick={clearAllFilters}>
-                Clear filters
+        <>
+          <EmptyState
+            icon={activeTab === 'saved' ? <BookMarked className="size-7" /> : <BookOpen className="size-7" />}
+            title={activeTab === 'saved' ? 'No bookmarked passages yet' : 'No passages match'}
+            action={
+              isFiltered ? (
+                <Button variant="secondary" size="sm" onClick={clearAllFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          >
+            {activeTab === 'saved'
+              ? 'Tap the bookmark icon on any passage card to save it for quick practice later.'
+              : isFiltered
+                ? 'Try adjusting your level, duration, topic or search term.'
+                : 'The library is empty. An administrator can add passages.'}
+          </EmptyState>
+          {totalPages > 1 && activeTab === 'all' && (
+            <nav aria-label="Pagination" className="mt-8 flex items-center justify-between">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                Previous
               </Button>
-            ) : undefined
-          }
-        >
-          {activeTab === 'saved'
-            ? 'Tap the bookmark icon on any passage card to save it for quick practice later.'
-            : isFiltered
-              ? 'Try adjusting your level, duration, topic or search term.'
-              : 'The library is empty. An administrator can add passages.'}
-        </EmptyState>
+              <span className="label">
+                Page {page} of {totalPages}
+              </span>
+              <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </nav>
+          )}
+        </>
       ) : (
         <>
           <ul className="grid gap-px sm:grid-cols-2 lg:grid-cols-3" aria-busy={passages.isFetching}>
