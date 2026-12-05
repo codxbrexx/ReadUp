@@ -25,6 +25,7 @@ export default defineConfig({
     ? undefined
     : {
         command: `./node_modules/.bin/next dev --hostname 127.0.0.1 --port ${PORT}`,
+        env: { NEXT_DIST_DIR: '.next-playwright' },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
