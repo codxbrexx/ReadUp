@@ -9,6 +9,9 @@ export default function createNextConfig(phase: string): NextConfig {
     poweredByHeader: false,
     output: phase === PHASE_DEVELOPMENT_SERVER ? undefined : 'export',
     images: { unoptimized: true },
+    experimental: {
+      optimizePackageImports: ['lucide-react', '@tanstack/react-query', '@readup/reading-engine'],
+    },
     // Resolve the shared workspace packages (packages/*) from the monorepo root.
     turbopack: { root: path.join(__dirname, '../..') },
   };
