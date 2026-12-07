@@ -8,7 +8,7 @@ import { Panel } from '@/components/ui/data';
 import { Input } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { speakEnglish } from './speak';
-import { evaluateSpellingAttempt, type PatternPack } from './spelling-data';
+import { classifySpellingErrorPattern, evaluateSpellingAttempt, type PatternPack } from './spelling-data';
 import { useSpellingStore } from './spelling-store';
 
 export function PatternDictationExercise({
@@ -22,6 +22,7 @@ export function PatternDictationExercise({
   const recordPracticeOutcome = useSpellingStore((s) => s.recordPracticeOutcome);
   const markCompleted = useSpellingStore((s) => s.markCompleted);
   const saveToNotebook = useSpellingStore((s) => s.saveToNotebook);
+  const recordPatternMiss = useSpellingStore((s) => s.recordPatternMiss);
 
   const items = [...pack.practice, pack.transfer];
   const [stepIndex, setStepIndex] = useState(0);
@@ -96,6 +97,12 @@ export function PatternDictationExercise({
         markCompleted('pack', pack.id);
       }
     } else if (evaluation.normalizedInput.length > 0) {
+      if (!missedThisItem && !assistedThisItem) {
+        const patternTag = classifySpellingErrorPattern(input, current, variety);
+        if (patternTag) {
+          recordPatternMiss(patternTag, current.id);
+        }
+      }
       setMissedThisItem(true);
     }
   };
