@@ -84,7 +84,7 @@ test.describe('Practice session flow', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TEST_PASSAGE) }),
     );
     await page.route('**/api/passages/p-1/questions', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TEST_QUESTIONS) }),
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) }),
     );
     await page.route('**/api/passages/recommended', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ passage: null }) }),
@@ -100,6 +100,8 @@ test.describe('Practice session flow', () => {
           levelSlug: 'starter',
           mode: 'MEASURE',
           status: 'IN_PROGRESS',
+          readingText: TEST_PASSAGE.content,
+          questions: TEST_QUESTIONS,
           targetWpm: null,
           wordCount: 24,
           startedAt: new Date().toISOString(),
