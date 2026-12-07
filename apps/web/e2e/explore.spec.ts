@@ -50,3 +50,20 @@ test.describe('Phase 1 Explore Levels (/explore)', () => {
   });
 });
 
+
+test('samples spelling in two bands and saves the learner’s chosen band', async ({ page }) => {
+  await page.goto('/explore');
+  await page.getByRole('button', { name: 'Quick sampler' }).click();
+  await page.getByLabel('Starting spelling band').selectOption('B1');
+  await page.getByLabel('Add ness to happy.').fill('happiness');
+  await page.getByLabel('Add ing to decide.').fill('deciding');
+  await page.getByLabel('Add ed to prefer.').fill('preferred');
+  await page.getByRole('button', { name: 'Check spelling sample' }).click();
+  await expect(page.getByRole('group', { name: 'B2 spelling sample' })).toBeVisible();
+  await page.getByLabel('Form the noun ending in ance from appear.').fill('appearance');
+  await page.getByRole('button', { name: 'Check spelling sample' }).click();
+  await expect(page.getByLabel('Spelling practice band')).toHaveValue('B1');
+  await page.getByLabel('Spelling practice band').selectOption('A2');
+  await page.getByRole('button', { name: 'Confirm spelling band' }).click();
+  await expect(page.getByRole('status')).toContainText('Spelling practice is set to A2');
+});
