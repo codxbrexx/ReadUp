@@ -61,13 +61,26 @@ export function LibraryScreen() {
     duration: duration === 'all' ? undefined : duration,
     sort: sortBy === 'default' ? undefined : sortBy,
     ids: activeTab === 'saved' && bookmarkedIds.length > 0 ? bookmarkedIds.join(',') : undefined,
-    page: activeTab === 'saved' ? 1 : page,
-    pageSize: activeTab === 'saved' ? 50 : PAGE_SIZE,
+    page,
+    pageSize: PAGE_SIZE,
   };
 
   const passages = useQuery({
     queryKey: queryKeys.passages(query),
-    queryFn: () => api.passages(query),
+    queryFn: async () => {
+      if (!query.ids || query.ids.length <= 2000) return api.passages(query);
+      // For large device shelves the comma-separated IDs exceed the request limit.
+      // Page the sorted catalog, preserving its global order, before slicing the shelf.
+      const savedIds = new Set(bookmarkedIds);
+      const items = [];
+      for (let catalogPage = 1; ; catalogPage++) {
+        const result = await api.passages({ ...query, ids: undefined, page: catalogPage, pageSize: 50 });
+        items.push(...result.items.filter((item) => savedIds.has(item.id)));
+        if (!result.items.length || catalogPage * 50 >= result.total) break;
+      }
+      const offset = (page - 1) * PAGE_SIZE;
+      return { items: items.slice(offset, offset + PAGE_SIZE), total: items.length, page, pageSize: PAGE_SIZE };
+    },
     enabled: !noBookmarks,
     placeholderData: keepPreviousData,
   });
@@ -86,7 +99,7 @@ export function LibraryScreen() {
     const ids = new Set<string>();
     if (sessions.data?.items) {
       for (const s of sessions.data.items) {
-        if (s.passageId) ids.add(s.passageId);
+        if (s.status === 'COMPLETED') ids.add(s.passageId);
       }
     }
     return ids;
@@ -171,7 +184,7 @@ export function LibraryScreen() {
       />
 
       {/* View Tabs: All Passages vs Bookmarked */}
-      <div className="mb-6 flex border-b border-surface-high">
+      <div className="mb-6 flex border-b border-outline/80">
         <button
           type="button"
           onClick={() => {
@@ -229,7 +242,7 @@ export function LibraryScreen() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative block sm:w-56">
             <span className="sr-only">Search passages</span>
-            <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
             <Input
               type="search"
               placeholder="Search title or topic"
@@ -238,7 +251,7 @@ export function LibraryScreen() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              className="pl-6"
+              className="pl-9"
             />
           </label>
 
@@ -298,7 +311,7 @@ export function LibraryScreen() {
       </div>
 
       {/* Library Summary Stats Bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-surface-low px-4 py-2.5 text-xs text-ink-muted">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-outline/75 bg-surface-low px-4 py-3 text-xs text-ink-muted shadow-2xs">
         <div className="flex flex-wrap items-center gap-4">
           <span>
             Showing <strong className="text-ink">{displayedItems.length}</strong> {displayedItems.length === 1 ? 'passage' : 'passages'}
@@ -323,7 +336,7 @@ export function LibraryScreen() {
       </div>
 
       {!noBookmarks && passages.isPending ? (
-        <div className="grid gap-px sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-60" />
           ))}
@@ -354,7 +367,7 @@ export function LibraryScreen() {
                 ? 'Try adjusting your level, duration, topic or search term.'
                 : 'The library is empty. An administrator can add passages.'}
           </EmptyState>
-          {totalPages > 1 && activeTab === 'all' && (
+          {(totalPages > 1 || page > 1) && (
             <nav aria-label="Pagination" className="mt-8 flex items-center justify-between">
               <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous
@@ -370,7 +383,7 @@ export function LibraryScreen() {
         </>
       ) : (
         <>
-          <ul className="grid gap-px sm:grid-cols-2 lg:grid-cols-3" aria-busy={passages.isFetching}>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={passages.isFetching}>
             {displayedItems.map((passage) => (
               <li key={passage.id}>
                 <PassageCard
@@ -380,7 +393,7 @@ export function LibraryScreen() {
               </li>
             ))}
           </ul>
-          {totalPages > 1 && activeTab === 'all' && (
+          {(totalPages > 1 || page > 1) && (
             <nav aria-label="Pagination" className="mt-8 flex items-center justify-between">
               <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous

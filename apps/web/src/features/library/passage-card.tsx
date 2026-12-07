@@ -23,8 +23,8 @@ export function PassageCard({
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col gap-4 p-6 transition-colors hover:bg-surface-high focus-within:ring-2 focus-within:ring-primary/50',
-        featured ? 'bg-surface-mid' : 'bg-surface-low',
+        'group relative flex h-full flex-col gap-4 rounded-xl border p-6 shadow-[0_1px_2px_rgba(20,25,35,0.04)] transition-all focus-within:ring-2 focus-within:ring-primary/40 hover:border-primary/40 hover:shadow-md',
+        featured ? 'border-primary/25 bg-surface-mid/75' : 'border-outline/85 bg-surface-low hover:bg-surface-low',
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -61,7 +61,7 @@ export function PassageCard({
           </button>
         </div>
       </div>
-      <h3 className={cn('font-serif leading-snug text-ink', featured ? 'text-3xl' : 'text-2xl')}>
+      <h3 className={cn('font-sans font-bold leading-snug tracking-tight text-ink', featured ? 'text-2xl' : 'text-xl')}>
         <Link
           href={`/practice/${passage.id}`}
           className="after:absolute after:inset-0 focus:outline-none focus-visible:underline"

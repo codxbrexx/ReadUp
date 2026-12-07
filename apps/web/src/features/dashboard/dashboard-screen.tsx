@@ -29,7 +29,7 @@ export function DashboardScreen() {
     queryKey: queryKeys.habits,
     queryFn: api.habits.summary,
     enabled: identityReady,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
   });
 
   if (progress.isError) return <ErrorState error={progress.error} onRetry={() => void progress.refetch()} />;
@@ -50,7 +50,7 @@ export function DashboardScreen() {
         }
       />
 
-      <div className="grid gap-px lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Panel className="flex flex-col gap-5">
           <div className="flex items-center justify-between">
             <h2 className="label">Today</h2>
@@ -63,9 +63,9 @@ export function DashboardScreen() {
           </div>
           {summary ? (
             <>
-              <p className="font-serif text-5xl text-ink">
+              <p className="font-sans text-4xl font-bold tracking-tight tabular-nums text-ink">
                 {summary.today.minutes}
-                <span className="ml-2 font-sans text-sm text-ink-muted">of {summary.today.goalMinutes} min</span>
+                <span className="ml-2 font-sans text-sm font-normal text-ink-muted">of {summary.today.goalMinutes} min</span>
               </p>
               <ProgressBar value={summary.today.minutes} max={summary.today.goalMinutes} label="Daily reading goal" />
               <p className="text-sm text-ink-muted">
@@ -79,7 +79,7 @@ export function DashboardScreen() {
           )}
         </Panel>
 
-        <div className="flex flex-col bg-surface-low p-6 md:p-8">
+        <div className="flex flex-col rounded-xl border border-outline/85 bg-surface-low p-6 shadow-[0_1px_3px_rgba(20,25,35,0.04)] md:p-8">
           <h2 className="label mb-5">{firstSession ? 'Your first passage' : 'Recommended next'}</h2>
           {recommended.isPending ? (
             <Skeleton className="h-48" />
@@ -94,7 +94,7 @@ export function DashboardScreen() {
       </div>
 
       {summary && !firstSession && (
-        <div className="mt-px grid grid-cols-2 gap-px lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatTile label="Avg. speed" value={summary.averageWpm} unit="WPM" hint={`Best ${summary.bestWpm} WPM`} icon={<Gauge className="size-4" />} />
           <StatTile label="Comprehension" value={`${summary.averageComprehension}%`} hint="Average quiz score" icon={<Target className="size-4" />} />
           <StatTile label="Effective rate" value={summary.averageEffectiveWpm} unit="WPM" hint="Words understood per minute" accent />
@@ -102,11 +102,11 @@ export function DashboardScreen() {
         </div>
       )}
 
-      <div className="mt-px flex flex-col gap-4 bg-surface-low p-6 md:flex-row md:items-center md:justify-between md:p-8">
+      <div className="mt-4 flex flex-col gap-4 rounded-xl border border-outline/85 bg-surface-low p-6 shadow-[0_1px_3px_rgba(20,25,35,0.04)] md:flex-row md:items-center md:justify-between md:p-8">
         <div className="flex items-start gap-4">
           <BookMarked className="mt-1 size-5 text-primary" aria-hidden />
           <div>
-            <h2 className="font-serif text-2xl text-ink">
+            <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">
               {due > 0 ? `${pluralize(due, 'word')} ready for review` : 'Vocabulary'}
             </h2>
             <p className="text-sm text-ink-muted">
