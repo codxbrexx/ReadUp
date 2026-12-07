@@ -42,7 +42,9 @@ export function setupApp(app: INestApplication): AppConfig {
       .addBearerAuth()
       .build(),
   );
-  SwaggerModule.setup(`${API_PREFIX}/docs`, app, document);
+  SwaggerModule.setup(`${API_PREFIX}/docs`, app, document, {
+    customSiteTitle: 'ReadUp API Docs',
+  });
 
   return config;
 }
