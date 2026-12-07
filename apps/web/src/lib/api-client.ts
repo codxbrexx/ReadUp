@@ -1,7 +1,8 @@
 import type { ApiError as ApiErrorBody } from '@readup/types';
 import { getClientAuth } from './firebase';
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === 'production' ? 'https://readup-api-yi28.onrender.com/api' : 'http://localhost:3001/api')).replace(
   /\/$/,
   ''
 );

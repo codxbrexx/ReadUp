@@ -13,18 +13,12 @@ async function bootstrap(): Promise<void> {
 
   const logger = new Logger('Bootstrap');
 
-  logger.log(
-    `ReadUp API listening on http://localhost:${port}/${API_PREFIX}`,
-  );
+  logger.log(`ReadUp API listening on http://localhost:${port}/${API_PREFIX}`);
 
-  logger.log(
-    `OpenAPI docs at http://localhost:${port}/${API_PREFIX}/docs`,
-  );
+  logger.log(`OpenAPI docs at http://localhost:${port}/${API_PREFIX}/docs`);
 
   if (config.firebase.usingEmulator) {
-    logger.warn(
-      'Using the Firebase Emulator Suite. Do not use this configuration in production.',
-    );
+    logger.warn('Using the Firebase Emulator Suite. Do not use this configuration in production.');
   }
 }
 

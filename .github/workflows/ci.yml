@@ -70,13 +70,13 @@ jobs:
           pnpm --filter @readup/types build
 
       - name: Test Reading Engine
-        run: pnpm --filter @readup/reading-engine test -- --coverage
+        run: pnpm --filter @readup/reading-engine run test --coverage
 
       - name: Test API unit tests
-        run: pnpm --filter @readup/api test -- --coverage
+        run: pnpm --filter @readup/api run test --coverage
 
       - name: Test Web unit tests
-        run: pnpm --filter @readup/web test -- --coverage
+        run: pnpm --filter @readup/web run test --coverage
 
   build:
     name: Production Build Verification
@@ -107,11 +107,4 @@ jobs:
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'readup-b3408.firebaseapp.com' }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'readup-b3408' }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
-          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || '/api' }}
-
-      - name: Prepare & build Cloud Functions adapter
-        run: |
-          node scripts/prepare-functions.mjs
-          npm --prefix functions install --no-audit --no-fund
-          npm --prefix functions run type-check
-          npm --prefix functions run build
+          NEXT_PUBLIC_API_URL: https://readup-api-yi28.onrender.com/api

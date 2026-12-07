@@ -3,29 +3,6 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "runtime": "nodejs22",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "package-lock.json",
-        "firebase-debug.log",
-        "firebase-debug.*.log",
-        "*.local"
-      ],
-      "predeploy": [
-        "pnpm --filter @readup/reading-engine build",
-        "pnpm --filter @readup/types build",
-        "pnpm --filter @readup/api build",
-        "node scripts/prepare-functions.mjs",
-        "npm --prefix \"$RESOURCE_DIR\" install --no-audit --no-fund",
-        "npm --prefix \"$RESOURCE_DIR\" run build"
-      ]
-    }
-  ],
   "hosting": {
     "site": "readup-app",
     "public": "apps/web/out",
@@ -37,13 +14,6 @@
       "**/node_modules/**"
     ],
     "rewrites": [
-      {
-        "source": "/api/**",
-        "function": {
-          "functionId": "api",
-          "region": "us-central1"
-        }
-      },
       {
         "source": "/practice/**",
         "destination": "/practice/_.html"

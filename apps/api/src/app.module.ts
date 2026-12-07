@@ -22,7 +22,11 @@ import { VocabularyModule } from './vocabulary/vocabulary.module';
 @Module({
   imports: [
     // Loads .env into process.env and fails fast on invalid configuration.
-    ConfigModule.forRoot({ isGlobal: true, validate: (env) => (loadConfig(env), env) }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
+      validate: (env) => (loadConfig(env), env),
+    }),
     FirebaseModule,
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],

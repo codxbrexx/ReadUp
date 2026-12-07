@@ -4,7 +4,7 @@
 **/.next-playwright
 **/.turbo
 .git
-.env*
+**/.env*
 !apps/api/.env.example
 npm-debug.log*
 yarn-debug.log*
