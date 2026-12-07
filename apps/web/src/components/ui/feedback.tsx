@@ -22,7 +22,7 @@ export function PageSpinner({ label }: { label?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('animate-pulse bg-surface-high', className)} />;
+  return <div aria-hidden className={cn('animate-pulse rounded-xl border border-outline/40 bg-surface-high/70', className)} />;
 }
 
 export function EmptyState({
@@ -37,8 +37,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 bg-surface-low px-6 py-14 text-center">
-      {icon && <div className="text-primary">{icon}</div>}
+    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-outline bg-surface-low px-6 py-14 text-center shadow-[0_1px_2px_rgba(20,25,35,0.03)]">
+      {icon && (
+        <div className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+          {icon}
+        </div>
+      )}
       <h3 className="font-serif text-2xl text-ink">{title}</h3>
       {children && <p className="max-w-md text-sm leading-relaxed text-ink-muted">{children}</p>}
       {action}
@@ -48,9 +52,14 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-4 bg-error-container/40 px-6 py-12 text-center">
-      <CircleAlert className="size-6 text-error" aria-hidden />
-      <p className="max-w-md text-sm text-ink">{errorMessage(error)}</p>
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-4 rounded-xl border border-error/30 bg-error-container px-6 py-12 text-center"
+    >
+      <div className="inline-flex size-11 items-center justify-center rounded-full bg-error/10 text-error">
+        <CircleAlert className="size-6" aria-hidden />
+      </div>
+      <p className="max-w-md text-sm font-medium text-ink">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           Try again
