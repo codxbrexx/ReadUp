@@ -1,4 +1,5 @@
 import { ArrowRight, BookMarked, Brain, Gauge, Target } from 'lucide-react';
+import Link from 'next/link';
 import { Logo } from '@/components/layout/logo';
 import { ButtonLink } from '@/components/ui/button';
 
@@ -62,6 +63,9 @@ export default function LandingPage() {
               <ButtonLink href="/library" variant="secondary" size="lg">
                 Browse the library
               </ButtonLink>
+              <ButtonLink href="/explore" variant="ghost" size="lg">
+                Explore levels
+              </ButtonLink>
             </div>
           </div>
 
@@ -84,6 +88,27 @@ export default function LandingPage() {
               Strong understanding at 80%. Push your training pace to 230 WPM.
             </figcaption>
           </figure>
+        </section>
+
+        <section aria-labelledby="untimed-title" className="mx-auto max-w-6xl px-4 pb-16 md:px-8">
+          <h2 id="untimed-title" className="mb-6 font-serif text-4xl">Read at your own pace</h2>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ['/path', 'Learning path', 'Pick your available minutes and focus strand for a clear next step.'],
+              ['/learn', 'First reading lessons', 'Blend the sounds in a word, then find it in a short story.'],
+              ['/read', 'Reading room', 'Bring your own text or try a sample. Read one paragraph at a time.'],
+              ['/books', 'Chapter books', 'Track multi-chapter reads with spoiler-safe recaps and places held.'],
+              ['/fluency', 'Fluency studio', 'Practise phrase-grouped rereading, unseen transfers, and private voice playback.'],
+              ['/comprehension', 'Comprehension lab', 'Order events, draft & revise summaries, compare sources, and read schedules.'],
+              ['/spelling', 'Spelling studio', 'Practise sound boxes, patterns, dictation, and proofreading at your own band.'],
+              ['/games', 'Reading games', 'Match a meaning to a word or piece a sentence together.'],
+            ].map(([href, title, description]) => (
+              <article key={href} className="space-y-3 bg-surface-low p-6">
+                <h3 className="font-serif text-2xl"><Link href={href} className="text-primary underline-offset-4 hover:underline">{title}</Link></h3>
+                <p className="text-sm leading-relaxed text-ink-muted">{description}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="bg-surface-lowest">

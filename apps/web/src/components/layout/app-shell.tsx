@@ -11,7 +11,16 @@ import { Logo } from './logo';
 
 const NAV = [
   { href: '/dashboard', label: 'Today' },
+  { href: '/path', label: 'Path' },
   { href: '/library', label: 'Library' },
+  { href: '/books', label: 'Books' },
+  { href: '/explore', label: 'Levels' },
+  { href: '/read', label: 'Read' },
+  { href: '/learn', label: 'Lessons' },
+  { href: '/fluency', label: 'Fluency' },
+  { href: '/comprehension', label: 'Lab' },
+  { href: '/spelling', label: 'Spelling' },
+  { href: '/games', label: 'Games' },
   { href: '/progress', label: 'Progress' },
   { href: '/vocabulary', label: 'Vocabulary' },
 ];
@@ -49,16 +58,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 md:px-8">
           <div className="flex items-center gap-8">
             <Logo />
-            <div className="hidden items-center gap-6 md:flex">{links}</div>
+            <div className="hidden items-center gap-4 lg:flex">{links}</div>
           </div>
-          <ButtonLink href="/profile" variant="ghost" size="sm" className="hidden md:inline-flex" aria-label="Profile and settings">
+          <ButtonLink href="/profile" variant="ghost" size="sm" className="hidden lg:inline-flex" aria-label="Profile and settings">
             <User className="size-4" aria-hidden />
             {profile?.name?.split(' ')[0] ?? 'Profile'}
           </ButtonLink>
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -68,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
         </nav>
         {menuOpen && (
-          <div id="mobile-menu" className="flex flex-col gap-2 bg-surface-low px-4 pb-6 pt-2 md:hidden">
+          <div id="mobile-menu" className="flex flex-col gap-2 bg-surface-low px-4 pb-6 pt-2 lg:hidden">
             {links}
             <Link href="/profile" className="label px-1 py-2 hover:text-ink">
               Profile
