@@ -10,6 +10,7 @@ yarn.lock
 !.yarn/releases
 !.yarn/versions
 
+
 # Local AI / Agent Config & Planning Artifacts (mirrors main branch)
 blueprint/
 .claude/
