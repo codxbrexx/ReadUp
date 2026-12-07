@@ -18,7 +18,7 @@ This document describes how ReadUp is deployed to **Firebase** (Project ID: `rea
 3. **Cloud Firestore**: `(default)` database in `readup-b3408` with:
    - Composite indexes (`firestore.indexes.json`) for completed sessions and user analytics.
    - Security rules (`firestore.rules`) denying direct client access so all reads and writes go through the authenticated NestJS API + Firebase Admin SDK.
-4. **Firebase Authentication**: Anonymous guest learner sign-in + ID token verification, with `readup-app.web.app` authorized in the project's Authentication settings.
+4. **Firebase Authentication**: Enable Anonymous, Email/Password and Google under Authentication → Sign-in method. Set the project support email when enabling Google. Add `readup-app.web.app` and any custom Hosting domain to Authentication → Settings → Authorized domains. The API verifies Firebase ID tokens. After deploy, open Account and check Google sign-up from a guest and Google sign-in from a second browser. [Firebase Google sign-in setup](https://firebase.google.com/docs/auth/web/google-signin)
 
 ---
 

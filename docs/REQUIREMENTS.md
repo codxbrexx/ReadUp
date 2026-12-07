@@ -100,8 +100,8 @@ Status: **Done**, or **Deferred** with the reason.
 | FR-ID-2 | P0 | The API verifies a Firebase ID token on every non-public request and scopes all data to that uid. | Done |
 | FR-ID-3 | P0 | Roles `USER` and `ADMIN` are stored on the profile. Admin endpoints return 403 for others. Learners cannot change their own role. | Done |
 | FR-ID-4 | P0 | An operator can promote a learner with `pnpm make-admin <learner-id>`. The profile page shows the learner ID. | Done |
-| FR-ID-5 | P2 | Email sign-up and sign-in, linking the anonymous profile so progress is kept (Firebase `linkWithCredential`). | Deferred by product decision |
-| FR-ID-6 | P2 | Password reset, email verification and social login. | Deferred with FR-ID-5 |
+| FR-ID-5 | P2 | Email sign-up and sign-in, linking the anonymous profile so progress is kept (Firebase `linkWithCredential`). | Implemented with guest UID preserved |
+| FR-ID-6 | P2 | Password reset, email verification and social login. | Password reset, email verification and Google sign-in implemented. |
 
 **AC:** a request without a token to a protected route returns 401; a forged token returns 401;
 `PATCH /users/me` with `role` returns 400; a learner calling an admin route gets 403.
@@ -302,5 +302,5 @@ Automated equivalents: `pnpm test` (unit) and `pnpm test:e2e` (API against fresh
 
 ## 9. Backlog
 
-Email accounts and account linking (FR-ID-5, FR-ID-6) · extended narration for the passage library · AI-generated
+Selective profile transfer · extended narration for the passage library · AI-generated
 passages and questions · teacher dashboards · certificates · native apps · payments.

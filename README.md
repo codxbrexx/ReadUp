@@ -1,5 +1,11 @@
 # ReadUp
 
+<p>
+  <img src="apps/web/public/logo-full.png" alt="ReadUp" width="210" />
+</p>
+
+[Roadmap implementation review and outstanding work](docs/IMPLEMENTATION_REVIEW.md)
+
 ReadUp is a training gym for English reading. Each session measures how fast you read **and** how
 much you understood, then tells you exactly what to practise next.
 
@@ -13,7 +19,7 @@ much you understood, then tells you exactly what to practise next.
 - **Improve** with one clear recommendation after every session, streaks, progress charts and a
   spaced-repetition vocabulary built from words you tapped while reading.
 
-The [proposed product roadmap](docs/reading-roadmap/README.md) contains separate phase and feature specifications for future work, including the [Spelling Studio](docs/reading-roadmap/features/4.1-spelling-studio.md) and a [level-by-level curriculum](docs/reading-roadmap/curriculum.md).
+The [proposed product roadmap](plan/reading-roadmap/README.md) contains separate phase and feature specifications for future work, including the [Spelling Studio](plan/reading-roadmap/features/4.1-spelling-studio.md) and a [level-by-level curriculum](plan/reading-roadmap/curriculum.md).
 
 The [phase plan](plan/README.md) includes pseudocode, behavior examples and a [verification record](plan/04-verification.md).
 
@@ -26,7 +32,7 @@ Product requirements and acceptance tests: [`docs/REQUIREMENTS.md`](docs/REQUIRE
 | Web (`apps/web`) | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4, TanStack Query, Firebase JS SDK |
 | API (`apps/api`) | NestJS 11, Firebase Admin SDK (Firestore and Auth), class-validator, Swagger |
 | Shared (`packages/*`) | `@readup/reading-engine` (pure reading logic), `@readup/types` (API contract) |
-| Data | Cloud Firestore; Firebase Authentication with anonymous learner profiles |
+| Data | Cloud Firestore; Firebase Authentication with guest, email and Google sign-in |
 | Tooling | pnpm workspaces, Turborepo, Jest, Firebase Emulator Suite |
 
 The browser never talks to Firestore directly (the security rules deny it). It signs in with
@@ -52,9 +58,7 @@ API documentation: http://localhost:3001/api/docs
 
 ## Learners and administrators
 
-There is no sign-up form yet. Each browser gets an anonymous learner profile automatically, so
-progress is saved from the first visit. Email accounts are planned and will be linked to the same
-profile (see FR-ID-5 in the requirements).
+Each browser gets a guest profile. Open **Account** and choose **Create account** to link Google or email and password to the same learner ID and retain server-saved progress. Use **Sign in** with the same method on another device. Password reset, email verification and sign-out are available on the Account page. Enable Anonymous, Email/Password and Google in Firebase Authentication for production.
 
 To open the content tools, copy your learner ID from the Profile page and run:
 
@@ -112,7 +116,7 @@ firebase.json     emulator ports; firestore.rules and firestore.indexes.json for
 ## Going live on Firebase
 
 1. **Create a Firebase project.** In the console enable *Authentication, Sign-in method,
-   Anonymous*, and create a Firestore database in production mode.
+   Anonymous, Email/Password and Google*, and create a Firestore database in production mode.
 2. **Deploy rules and indexes:** `npx firebase deploy --only firestore:rules,firestore:indexes --project <project-id>`.
 3. **API** (any Node host, for example Render, Railway, Fly.io or Cloud Run):
    - Build with `pnpm install && pnpm --filter @readup/api... build`, start with `node apps/api/dist/main.js`.
@@ -133,4 +137,4 @@ These are deliberate for the current scale and easy to change when needed:
 - The library and dictionary are filtered in memory on the API (fine for hundreds of passages).
 - Progress analytics read at most the latest 1 000 sessions per learner.
 - Rate limiting is in memory, so limits apply per API instance.
-- An anonymous profile lives in one browser until email accounts arrive.
+- Guest profiles live in one browser until linked. Private text and other device-only records stay in the browser. Signing in to an existing account switches profiles.
