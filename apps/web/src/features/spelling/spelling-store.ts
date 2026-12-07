@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
-import type { LanguageVariety, SpellingBand } from './spelling-data';
+import type { ErrorPatternTag, LanguageVariety, SpellingBand } from './spelling-data';
 
 export const SPELLING_INTERVAL_DAYS = [1, 3, 7, 14] as const;
 
@@ -36,6 +36,8 @@ interface SpellingOwnerSlice {
   notebook: Record<string, SpellingNotebookCard>;
   evidence: SpellingEvidence;
   processedAttempts: string[];
+  patternMisses: Record<string, string[]>;
+  completedErrorPatterns: string[];
 }
 
 const emptySlice = (): SpellingOwnerSlice => ({
@@ -51,6 +53,8 @@ const emptySlice = (): SpellingOwnerSlice => ({
     completedProofreadIds: [],
   },
   processedAttempts: [],
+  patternMisses: {},
+  completedErrorPatterns: [],
 });
 
 interface SpellingState extends SpellingOwnerSlice {
@@ -72,6 +76,8 @@ interface SpellingState extends SpellingOwnerSlice {
   }) => void;
   gradeNotebookCard: (key: string, attemptId: string, outcome: 'independent' | 'repair' | 'missed' | 'skip') => void;
   removeNotebookCard: (key: string) => void;
+  recordPatternMiss: (tag: ErrorPatternTag, targetId: string) => void;
+  completeErrorPattern: (tag: ErrorPatternTag) => void;
 }
 
 const memoryStorage = new Map<string, string>();
@@ -116,6 +122,8 @@ function saveSlice(state: SpellingState, partial: Partial<SpellingOwnerSlice>): 
     notebook: partial.notebook ?? state.notebook,
     evidence: partial.evidence ?? state.evidence,
     processedAttempts: partial.processedAttempts ?? state.processedAttempts,
+    patternMisses: partial.patternMisses ?? state.patternMisses,
+    completedErrorPatterns: partial.completedErrorPatterns ?? state.completedErrorPatterns,
   };
   return {
     ...partial,
@@ -139,6 +147,8 @@ export const useSpellingStore = create<SpellingState>()(
             notebook: state.notebook,
             evidence: state.evidence,
             processedAttempts: state.processedAttempts,
+            patternMisses: state.patternMisses,
+            completedErrorPatterns: state.completedErrorPatterns,
           };
           const accounts = { ...state.accounts, [state.ownerUid]: currentSaved };
           const target = accounts[uid] ?? emptySlice();
@@ -240,12 +250,31 @@ export const useSpellingStore = create<SpellingState>()(
           delete next[key];
           return saveSlice(state, { notebook: next });
         }),
+
+      recordPatternMiss: (tag, targetId) =>
+        set((state) => {
+          const existing = state.patternMisses[tag] ?? [];
+          if (existing.includes(targetId)) return state;
+          return saveSlice(state, {
+            patternMisses: { ...state.patternMisses, [tag]: [...existing, targetId] },
+          });
+        }),
+
+      completeErrorPattern: (tag) =>
+        set((state) => {
+          const nextMisses = { ...state.patternMisses };
+          delete nextMisses[tag];
+          const completedErrorPatterns = state.completedErrorPatterns.includes(tag)
+            ? state.completedErrorPatterns
+            : [...state.completedErrorPatterns, tag];
+          return saveSlice(state, { patternMisses: nextMisses, completedErrorPatterns });
+        }),
     }),
     {
       name: 'readup-spelling-studio',
       version: 2,
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ ownerUid, accounts, band, variety, notebook, evidence, processedAttempts }) => ({
+      partialize: ({
         ownerUid,
         accounts,
         band,
@@ -253,6 +282,18 @@ export const useSpellingStore = create<SpellingState>()(
         notebook,
         evidence,
         processedAttempts,
+        patternMisses,
+        completedErrorPatterns,
+      }) => ({
+        ownerUid,
+        accounts,
+        band,
+        variety,
+        notebook,
+        evidence,
+        processedAttempts,
+        patternMisses,
+        completedErrorPatterns,
       }),
     },
   ),
