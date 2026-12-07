@@ -1,0 +1,105 @@
+name: Deploy to Firebase
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Components to deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - hosting
+          - functions
+          - firestore
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Firebase (readup-b3408)
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.9
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages & backend
+        run: |
+          pnpm --filter @readup/reading-engine build
+          pnpm --filter @readup/types build
+          pnpm --filter @readup/api build
+
+      - name: Build Web App (Static Export)
+        if: ${{ github.event.inputs.target == '' || github.event.inputs.target == 'all' || github.event.inputs.target == 'hosting' }}
+        run: pnpm --filter @readup/web build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAvl6g6eAUE445fTN2eCQ0L01LQsKPQjdU' }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'readup-b3408.firebaseapp.com' }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'readup-b3408' }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || '/api' }}
+
+      - name: Configure Firebase credentials
+        id: firebase-auth
+        run: |
+          if [ -n "${{ secrets.FIREBASE_SERVICE_ACCOUNT_READUP_B3408 }}" ]; then
+            SA_PATH="${RUNNER_TEMP}/firebase-sa.json"
+            printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT_READUP_B3408 }}' > "$SA_PATH"
+            chmod 600 "$SA_PATH"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$SA_PATH" >> "$GITHUB_ENV"
+          elif [ -n "${{ secrets.FIREBASE_TOKEN }}" ]; then
+            echo "USE_FIREBASE_TOKEN=true" >> "$GITHUB_ENV"
+          else
+            echo "::error::Set FIREBASE_SERVICE_ACCOUNT_READUP_B3408 (recommended) or FIREBASE_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Deploy to Firebase
+        run: |
+          TARGET="${{ github.event.inputs.target }}"
+          case "$TARGET" in
+            firestore) ONLY="firestore:rules,firestore:indexes" ;;
+            hosting)   ONLY="hosting" ;;
+            functions) ONLY="functions" ;;
+            *)         ONLY="firestore:rules,firestore:indexes,functions,hosting" ;;
+          esac
+
+          if [ "${USE_FIREBASE_TOKEN:-false}" = "true" ]; then
+            npx firebase-tools deploy --only "$ONLY" --project readup-b3408 --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
+          else
+            npx firebase-tools deploy --only "$ONLY" --project readup-b3408 --non-interactive
+          fi
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+
+      - name: Clean up temporary credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/firebase-sa.json"

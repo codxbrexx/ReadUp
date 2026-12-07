@@ -9,6 +9,12 @@ export const FIREBASE_AUTH = Symbol('FIREBASE_AUTH');
 export const Collections = {
   users: 'users',
   savedWords: 'savedWords',
+  comprehensionAttempts: 'comprehensionAttempts',
+  bookProgress: 'bookProgress',
+  fluencyRuns: 'fluencyRuns',
+  fluencyCounters: 'fluencyCounters',
+  habits: 'habits',
+  habitEvents: 'habitEvents',
   passages: 'passages',
   quizzes: 'quizzes',
   sessions: 'sessions',

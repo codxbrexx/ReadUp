@@ -3,9 +3,18 @@ import type {
   AdminPassageInput,
   AdminPassageListItem,
   AdminStats,
+  BookProgress,
   CompleteSessionRequest,
+  ComprehensionAttempt,
+  ComprehensionSummary,
+  CreateComprehensionAttemptRequest,
   DictionaryWord,
   DictionaryWordInput,
+  FluencyRun,
+  FluencySummary,
+  HabitEvent,
+  HabitGoalConfig,
+  HabitSummary,
   Paginated,
   PassageDetail,
   PassageQuery,
@@ -14,15 +23,20 @@ import type {
   ProgressOverview,
   QuizQuestion,
   ReadingLevel,
+  RecordFluencyRunRequest,
+  RecordHabitEventRequest,
+  SaveBookProgressRequest,
   SavedWord,
   SavedWordList,
   SessionResult,
   StartSessionRequest,
+  StartedSession,
   TextAnalysis,
+  UpdateHabitGoalRequest,
   UpdateProfileRequest,
   UserProfile,
 } from '@readup/types';
-import { apiRequest } from './api-client';
+import { ApiError, apiRequest } from './api-client';
 
 const id = encodeURIComponent;
 
@@ -37,11 +51,17 @@ export const api = {
     apiRequest<Paginated<PassageSummary>>('/passages', { query: { ...query } }),
   topics: () => apiRequest<string[]>('/passages/topics'),
   recommended: () => apiRequest<{ passage: PassageSummary | null }>('/passages/recommended'),
-  passage: (passageId: string) => apiRequest<PassageDetail>(`/passages/${id(passageId)}`),
+  passage: async (passageId: string) => {
+    const data = await apiRequest<PassageDetail>(`/passages/${id(passageId)}`);
+    if (!data || typeof data.content !== 'string') {
+      throw new ApiError(200, 'Unexpected response from the ReadUp server. Passage content is missing.');
+    }
+    return data;
+  },
   questions: (passageId: string) => apiRequest<QuizQuestion[]>(`/passages/${id(passageId)}/questions`),
 
   startSession: (body: StartSessionRequest) =>
-    apiRequest<PracticeSession>('/practice/sessions', { method: 'POST', body }),
+    apiRequest<StartedSession>('/practice/sessions', { method: 'POST', body }),
   completeSession: (sessionId: string, body: CompleteSessionRequest) =>
     apiRequest<SessionResult>(`/practice/sessions/${id(sessionId)}/complete`, { method: 'POST', body }),
   sessions: (page: number, pageSize = 10) =>
@@ -57,6 +77,32 @@ export const api = {
   reviewQueue: () => apiRequest<SavedWord[]>('/vocabulary/review'),
   reviewWord: (wordId: string, correct: boolean) =>
     apiRequest<SavedWord>(`/vocabulary/saved/${id(wordId)}/review`, { method: 'POST', body: { correct } }),
+
+  comprehension: {
+    summary: () => apiRequest<ComprehensionSummary>('/comprehension/attempts'),
+    recordAttempt: (body: CreateComprehensionAttemptRequest) =>
+      apiRequest<ComprehensionAttempt>('/comprehension/attempts', { method: 'POST', body }),
+  },
+
+  books: {
+    listProgress: () => apiRequest<BookProgress[]>('/books/progress'),
+    saveProgress: (bookId: string, body: SaveBookProgressRequest) =>
+      apiRequest<BookProgress>(`/books/progress/${id(bookId)}`, { method: 'PUT', body }),
+  },
+
+  fluency: {
+    summary: () => apiRequest<FluencySummary>('/fluency/runs'),
+    recordRun: (body: RecordFluencyRunRequest) =>
+      apiRequest<FluencyRun>('/fluency/runs', { method: 'POST', body }),
+  },
+
+  habits: {
+    summary: () => apiRequest<HabitSummary>('/habits'),
+    updateConfig: (body: UpdateHabitGoalRequest) =>
+      apiRequest<HabitGoalConfig>('/habits', { method: 'PUT', body }),
+    recordEvent: (body: RecordHabitEventRequest) =>
+      apiRequest<HabitEvent>('/habits/events', { method: 'POST', body }),
+  },
 
   admin: {
     stats: () => apiRequest<AdminStats>('/admin/stats'),
@@ -91,6 +137,10 @@ export const queryKeys = {
   sessions: (page: number) => ['sessions', page] as const,
   savedWords: ['saved-words'] as const,
   reviewQueue: ['review-queue'] as const,
+  comprehension: ['comprehension', 'summary'] as const,
+  booksProgress: ['books', 'progress'] as const,
+  fluency: ['fluency', 'summary'] as const,
+  habits: ['habits', 'summary'] as const,
   admin: {
     stats: ['admin', 'stats'] as const,
     passages: (search: string) => ['admin', 'passages', search] as const,

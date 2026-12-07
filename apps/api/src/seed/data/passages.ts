@@ -552,4 +552,248 @@ For readers, the implication is straightforward. Comprehension depends on holdin
       },
     ],
   },
+  {
+    slug: 'the-secret-life-of-soil',
+    title: 'The Secret Life of Soil',
+    summary: 'How underground fungi and microbes turn bare dirt into a living network.',
+    topic: 'Science',
+    levelSlug: 'basic',
+    content: `Most people walk over soil every day without thinking about what happens beneath their shoes. To the eye, a handful of garden dirt looks quiet and still. Under a microscope, however, that same handful is as busy as a crowded city. Billions of bacteria, tiny worms, and thread-like fungi live together in the dark, trading food and keeping plants healthy.
+
+For a long time, farmers treated soil like a simple sponge. You poured water and chemical food in, and crops pulled them out. Modern science tells a richer story. Plants do not feed themselves alone. Instead, their roots form partnerships with underground fungi called mycorrhizae. The fungi wrap around the roots and stretch far into the ground, reaching water and minerals that the plant could never find on its own.
+
+In return, the plant shares something the fungi cannot make: sugar. Using sunlight, leaves turn air and water into sweet energy and send a generous share down to the roots. Both partners win. A tree connected to this underground network often grows faster and survives dry summers better than a tree growing alone.
+
+Even more surprising, these fungal threads can link different plants together. Scientists have tracked carbon moving from tall, sunlit trees through fungal highways to young saplings sitting in deep shade. When insects attack one plant, chemical warning signals can travel through the soil, giving nearby plants time to prepare their defenses.
+
+Healthy soil also acts like a giant sponge during heavy rain. Roots and tiny soil creatures leave behind small tunnels that let water sink deep underground instead of washing away the topsoil. In places where heavy machines pack the earth tight or strong chemicals kill the microbes, rain runs off the surface and causes floods.
+
+Protecting soil does not require complicated tools. Leaving dead leaves on the ground, planting different crops each season, and digging less often all help the hidden community below. When we take care of the life in the soil, the soil takes care of the food on our table.
+
+The next time you see a quiet forest or a small vegetable patch, remember that the most important work is happening out of sight. Beneath the surface, an ancient network is trading, warning, and building the foundation for almost everything that grows on land.`,
+    questions: [
+      {
+        prompt: 'What do mycorrhizal fungi give to plant roots?',
+        options: [
+          'Sunlight and fresh air',
+          'Water and minerals from deep in the ground',
+          'Protection from heavy machines',
+        ],
+        correctIndex: 1,
+        explanation:
+          'The fungi stretch into the ground to reach water and minerals that roots cannot find alone.',
+      },
+      {
+        prompt: 'What do plants share with the fungi in return?',
+        options: ['Sugar made using sunlight', 'Dead leaves', 'Chemical warnings'],
+        correctIndex: 0,
+        explanation: 'Leaves turn air and water into sugar and send a share down to the roots.',
+      },
+      {
+        prompt: 'Digging the soil more often helps underground tunnels stay strong.',
+        options: TRUE_FALSE,
+        correctIndex: 1,
+        explanation: 'The passage says digging less often helps protect the hidden community in the soil.',
+      },
+      {
+        prompt: 'How does healthy soil help during heavy rain?',
+        options: [
+          'It blocks water from entering the ground',
+          'Small tunnels let water sink deep underground',
+          'It turns rainwater into sugar',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Roots and soil creatures leave small tunnels that let rain sink in instead of running off.',
+      },
+    ],
+  },
+  {
+    slug: 'how-maps-shaped-our-world',
+    title: 'How Maps Shaped Our World',
+    summary: 'Why every flat map tells a slightly different story about the Earth.',
+    topic: 'History',
+    levelSlug: 'intermediate',
+    content: `Before satellites circled the Earth, drawing an accurate map was one of the hardest problems in science. Sailors crossed open oceans with wooden ships, magnetic compasses, and sightings of the stars. A single mistake in measuring distance or coastline could send a ship onto hidden rocks hundreds of miles from where the crew expected land.
+
+Even today, every flat map of our round planet involves a compromise. Imagine peeling an orange and trying to press the skin completely flat on a table without tearing or stretching it. You cannot do it. Cartographers face the exact same geometric rule: a curved sphere cannot be flattened onto paper without distorting either shapes, areas, distances, or directions.
+
+In 1569, the Flemish geographer Gerardus Mercator solved a practical problem for sailors. His map projection stretched landmasses further from the equator so that any straight line drawn on the chart represented a constant compass bearing. For navigation at sea, this was a breakthrough. A captain could plot a straight course across an ocean using only a ruler and a compass.
+
+However, the Mercator projection had an unintended side effect in classrooms. Because it stretches areas near the poles, Greenland appears roughly the same size as Africa, even though Africa is actually fourteen times larger. Generations of students grew up with a distorted mental picture of the globe simply because a tool built for ocean navigation became the standard wall map.
+
+Alternative projections try to fix this bias. The Gall-Peters projection preserves the true relative area of every country, making Africa and South America look appropriately vast, though it stretches their shapes vertically. Meanwhile, the Robinson and Winkel tripel projections balance small errors in both size and shape to give a more natural view of the whole Earth.
+
+Modern digital maps have changed how we experience geography yet again. When you zoom out on a phone screen, many mapping apps now smoothly transition from a flat street grid into a three-dimensional globe. For the first time in history, everyday travellers can inspect both local street corners and true planetary proportions in a single tool.
+
+Still, no map is purely neutral. Mapmakers always choose what to include, what to leave out, and which place sits at the center. Learning to read a map critically means remembering that every chart is a model designed for a specific purpose, rather than the world itself.`,
+    questions: [
+      {
+        prompt: 'Why did Gerardus Mercator design his 1569 map projection?',
+        options: [
+          'To show the exact relative area of every continent',
+          'So sailors could plot a constant compass course as a straight line',
+          'To fit maps onto early phone screens',
+        ],
+        correctIndex: 1,
+        explanation:
+          'On a Mercator chart, a straight line represented a constant compass bearing for ocean navigation.',
+      },
+      {
+        prompt: 'What distortion is caused by the Mercator projection?',
+        options: [
+          'Regions near the equator look much larger than they are',
+          'Landmasses near the poles appear much larger than their true area',
+          'Oceans are removed from the map',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Mercator stretches areas near the poles, making Greenland look roughly as large as Africa.',
+      },
+      {
+        prompt: 'A flat map can preserve shape, area, distance, and direction all at the same time.',
+        options: TRUE_FALSE,
+        correctIndex: 1,
+        explanation:
+          'The passage explains that flattening a sphere always requires distorting at least one of those properties.',
+      },
+      {
+        prompt: 'What is the main advantage of the Gall-Peters projection?',
+        options: [
+          'It preserves the true relative area of countries',
+          'It keeps compass bearings perfectly straight',
+          'It eliminates all shape distortion',
+        ],
+        correctIndex: 0,
+        explanation: 'Gall-Peters preserves true relative area, even though it stretches shapes vertically.',
+      },
+    ],
+  },
+  {
+    slug: 'the-architecture-of-memory',
+    title: 'The Architecture of Memory',
+    summary:
+      'How sleep, retrieval practice, and spaced repetition turn fragile impressions into lasting knowledge.',
+    topic: 'Science',
+    levelSlug: 'advanced',
+    content: `Most learners treat memory as a passive warehouse: you read a chapter, store the facts on a mental shelf, and retrieve them unchanged whenever an exam arrives. Cognitive neuroscience suggests a far more dynamic picture. Human memory is not a static archive; it is a living, reconstructive process in which every act of recall subtly reshapes the trace it retrieves.
+
+When you first encounter a new idea or vocabulary item, the experience depends heavily on the hippocampus, a seahorse-shaped structure deep in the temporal lobe. The hippocampus acts as a rapid indexing system, binding together sights, sounds, and meanings into a temporary episode. Yet this initial trace is fragile. Without reinforcement, competing experiences quickly overwrite it, which explains why cramming the night before a test produces rapid forgetting once the exam is over.
+
+Long-term retention requires systems consolidation, a slower dialogue between the hippocampus and the neocortex. During deep slow-wave sleep, the brain replays compressed versions of recent experiences, firing the same neural patterns that were active during waking study. Over nights and weeks, this replay gradually shifts responsibility from the temporary hippocampal index to durable, distributed networks across the cortex. Sleep is therefore not merely rest after learning; it is an essential biological stage of learning itself.
+
+Equally decisive is how we study while awake. Decades of classroom and laboratory experiments demonstrate that passive re-reading creates an illusion of competence. Because a familiar page flows smoothly under the eye, the reader mistakes recognition for mastery. Active retrieval—forcing the brain to reconstruct an answer from memory before checking the source—produces dramatically stronger retention, even when the learner makes mistakes during practice.
+
+Psychologists call this phenomenon the testing effect, and it pairs naturally with spaced repetition. When a memory trace is tested just as it begins to fade, the effort required to retrieve it signals to the brain that the information remains valuable. Each successful retrieval strengthens the pathway and extends the interval before the next review is needed. Algorithms such as Leitner boxes and modern spaced-repetition schedulers exploit this principle by focusing attention on difficult items while allowing well-learned material to rest.
+
+Emotional relevance and rich context also anchor new knowledge. Isolated facts without connections are easily lost, whereas ideas linked to concrete examples, vivid imagery, or personal questions gain multiple retrieval routes. When you encounter an unfamiliar word inside a compelling story, your brain encodes not only its definition but also the scene, tone, and problem it helped describe.
+
+For readers aiming to build both speed and depth, these findings carry a practical lesson. Finishing a book quickly means little if its arguments evaporate by Friday. Pausing briefly at the end of a section to summarize the main claim in your own words, revisiting challenging vocabulary after a night of sleep, and spacing reviews across days rather than hours transform reading from fleeting entertainment into durable understanding.
+
+Ultimately, memory rewards effortful engagement over effortless exposure. By respecting how the brain consolidates, tests, and connects information, learners can read more ambitiously and retain far more of what matters.`,
+    questions: [
+      {
+        prompt: 'What role does the hippocampus play when you first learn something new?',
+        options: [
+          'It permanently stores all sensory details without help',
+          'It acts as a rapid, temporary indexing system',
+          'It blocks competing memories during sleep',
+        ],
+        correctIndex: 1,
+        explanation:
+          'The hippocampus acts as a rapid indexing system that binds an experience into a fragile, temporary trace.',
+      },
+      {
+        prompt: 'Why can passive re-reading mislead learners?',
+        options: [
+          'It prevents the brain from entering slow-wave sleep',
+          'Fluency with a familiar page creates an illusion of competence',
+          'It damages distributed networks in the neocortex',
+        ],
+        correctIndex: 1,
+        explanation: 'Because familiar text reads smoothly, learners mistake recognition for true mastery.',
+      },
+      {
+        prompt: 'According to the passage, sleep is merely a period of rest after learning is finished.',
+        options: TRUE_FALSE,
+        correctIndex: 1,
+        explanation:
+          'During slow-wave sleep, the brain replays recent experiences for systems consolidation, making sleep an essential stage of learning.',
+      },
+      {
+        prompt: 'Why is spaced repetition effective when paired with active retrieval?',
+        options: [
+          'Testing a fading memory signals that the information is worth strengthening',
+          'It eliminates the need for any context or examples',
+          'It keeps all items in the hippocampus indefinitely',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Retrieving a memory just as it begins to fade requires effort, which strengthens the pathway and extends the next interval.',
+      },
+    ],
+  },
+  {
+    slug: 'the-long-voyage-of-polynesian-navigators',
+    title: 'The Long Voyage of Polynesian Navigators',
+    summary:
+      'How Pacific islanders crossed thousands of miles of open ocean without compasses or written charts.',
+    topic: 'History',
+    levelSlug: 'intermediate',
+    content: `Long before European ships ventured out of sight of land, Polynesian navigators were sailing double-hulled canoes across the largest ocean on Earth. Stretching from Hawaii in the north to New Zealand in the south and Easter Island in the east, the Polynesian Triangle covers an area larger than North America. Settling these distant specks of land required far more than lucky drifting against the wind; it demanded a sophisticated system of non-instrument navigation.
+
+Without magnetic compasses, sextants, or paper charts, master navigators—known in some traditions as wayfinders—turned the sky and the sea itself into a living instrument. Training began in childhood and took decades. Apprentices memorized star paths on dry land using pebbles or woven mats before ever taking responsibility for a crew on the open Pacific.
+
+The night sky served as a giant compass. Because stars rise in the east and set in the west along predictable paths, a navigator could steer toward a rising star near the horizon. As that star climbed too high to guide the bow, the wayfinder shifted to the next star rising in the same direction, creating a continuous "star compass" through the night. When clouds hid the stars, navigators relied on the steady rhythm of ocean swells.
+
+Unlike local wind waves that change direction within hours, deep ocean swells are generated by distant weather systems and travel in consistent lines for days. By feeling how the canoe rolled and pitched beneath their feet, experienced navigators could detect three or four overlapping swell patterns at once—even in pitch darkness—and hold a steady course across hundreds of miles.
+
+Finding an island across an empty horizon was just as ingenious. Wayfinders looked for subtle clues that extended an island's "target" far beyond its beaches. Seabirds such as fairy terns and noddies fly out to fish at dawn and return to land at dusk, pointing straight toward an unseen atoll. Greenish reflections on the underside of clouds could reveal a shallow lagoon miles away, while disrupted wave patterns signaled that swells were bouncing off a hidden coastline.
+
+In the twentieth century, some skeptics doubted that ancient canoes could intentionally sail against prevailing winds across such vast distances. To test the tradition, Hawaiian and Micronesian voyagers built the Hokule'a, a full-scale replica of a traditional double-hulled voyaging canoe, and sailed it from Hawaii to Tahiti in 1976 without a single modern instrument on board.
+
+The voyage succeeded triumphantly and sparked a cultural revival across the Pacific. Today, a new generation of wayfinders continues to cross open ocean using stars, swells, birds, and clouds—proving that some of humanity's greatest scientific achievements were carried not in books, but in memory, observation, and seamanship.`,
+    questions: [
+      {
+        prompt: 'How did Polynesian wayfinders use stars to steer at night?',
+        options: [
+          'They followed a single star near the horizon all night long',
+          'They shifted from one rising star to the next along the same path',
+          'They measured star height with brass sextants',
+        ],
+        correctIndex: 1,
+        explanation:
+          'As one star climbed too high, the navigator shifted to the next star rising in the same direction.',
+      },
+      {
+        prompt: 'Why were ocean swells useful when clouds covered the sky?',
+        options: [
+          'Swells travel in consistent lines for days and can be felt through the canoe',
+          'Swells always point directly north',
+          'Swells only appear near shallow lagoons',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Deep ocean swells travel consistently for days, allowing navigators to feel the canoe’s roll and hold a course.',
+      },
+      {
+        prompt: "The 1976 voyage of the Hokule'a relied on a hidden GPS backup to reach Tahiti.",
+        options: TRUE_FALSE,
+        correctIndex: 1,
+        explanation:
+          "The Hokule'a sailed from Hawaii to Tahiti in 1976 without any modern instruments on board.",
+      },
+      {
+        prompt: 'Which clue helped navigators spot unseen islands from miles away?',
+        options: [
+          'Seabirds flying back toward land at dusk and lagoon reflections on clouds',
+          'Magnetic needles floating in bowls of water',
+          'Changes in salt taste in the air',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Seabirds returning at dusk, greenish cloud reflections, and reflected swells all pointed toward unseen islands.',
+      },
+    ],
+  },
 ];

@@ -5,11 +5,11 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { calculateEffectiveWpm, validateSessionTiming } from '@readup/reading-engine';
-import type { Paginated, PracticeSession, QuizGrade, SessionResult } from '@readup/types';
+import type { Paginated, PracticeSession, QuizGrade, SessionResult, StartedSession } from '@readup/types';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { AuthUser } from '../common/decorators/auth.decorators';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto';
-import { gradeQuiz } from '../passages/quiz-grading';
+import { gradeQuiz, toPublicQuestion } from '../passages/quiz-grading';
 import { buildRecommendation } from '../progress/progress.calculator';
 import { toSample } from '../progress/progress.service';
 import { PassagesRepository } from '../repositories/passages.repository';
@@ -30,9 +30,10 @@ export class PracticeService {
     private readonly users: UsersService,
   ) {}
 
-  async start(user: AuthUser, dto: StartSessionDto): Promise<PracticeSession> {
-    const passage = await this.passages.get(dto.passageId);
+  async start(user: AuthUser, dto: StartSessionDto): Promise<StartedSession> {
+    const passage = await this.passages.practiceMaterial(dto.passageId);
     if (!passage?.doc.published) throw new NotFoundException('Passage not found.');
+    if (!passage.questions.length) throw new UnprocessableEntityException('This passage has no quiz yet.');
     await this.users.getOrCreate(user);
 
     const record = await this.sessions.create({
@@ -53,8 +54,13 @@ export class PracticeService {
       correctCount: null,
       totalQuestions: null,
       answers: null,
+      quizSnapshot: passage.questions,
     });
-    return toPracticeSession(record);
+    return {
+      ...toPracticeSession(record),
+      readingText: passage.doc.content,
+      questions: passage.questions.map(toPublicQuestion),
+    };
   }
 
   /**
@@ -71,7 +77,10 @@ export class PracticeService {
         if (!session || session.userId !== user.uid) throw new NotFoundException('Session not found.');
         if (session.status === 'COMPLETED') throw new ConflictException('This session is already complete.');
 
-        const grade = gradeQuiz(await this.passages.getQuestions(session.passageId), dto.answers);
+        const grade = gradeQuiz(
+          session.quizSnapshot ?? (await this.passages.getQuestions(session.passageId)),
+          dto.answers,
+        );
         const now = Timestamp.now();
         const timing = validateSessionTiming({
           wordCount: session.wordCount,

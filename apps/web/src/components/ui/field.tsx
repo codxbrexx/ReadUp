@@ -9,7 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const control =
-  'w-full bg-transparent border-0 border-b-2 border-outline px-0 py-2.5 text-ink placeholder:text-ink-subtle transition-colors focus:border-primary focus:outline-none aria-[invalid=true]:border-error disabled:opacity-50';
+  'w-full rounded-lg border border-outline bg-surface-low px-3.5 py-2.5 text-ink placeholder:text-ink-subtle shadow-2xs transition-all focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error/15 disabled:bg-surface-mid disabled:opacity-60';
 
 interface FieldProps {
   label: string;
@@ -37,7 +37,7 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-error">
+        <p id={errorId} role="alert" className="text-xs font-medium text-error">
           {error}
         </p>
       )}
@@ -64,7 +64,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
   return (
-    <select ref={ref} className={cn(control, 'bg-surface text-sm', className)} {...props}>
+    <select ref={ref} className={cn(control, 'text-sm', className)} {...props}>
       {children}
     </select>
   );

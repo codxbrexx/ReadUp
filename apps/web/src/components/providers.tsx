@@ -10,11 +10,13 @@ function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
+        staleTime: 3 * 60_000,
+        gcTime: 15 * 60_000,
         refetchOnWindowFocus: false,
-        // Client errors (4xx) will not fix themselves on retry.
+        refetchOnReconnect: false,
+        // Client errors (4xx) will not fix themselves on retry; keep network retries tight for fast UX.
         retry: (failureCount, error) =>
-          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2,
+          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 1,
       },
     },
   });
@@ -26,11 +28,11 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>{children}</AuthProvider>
       <Toaster
-        theme="dark"
+        theme="light"
         position="top-center"
         offset={76}
         toastOptions={{
-          className: '!rounded-none !bg-surface-high !text-ink !border-0 !font-sans',
+          className: '!rounded-xl !bg-surface-low !text-ink !border !border-outline !shadow-lg !font-sans',
         }}
       />
     </QueryClientProvider>

@@ -35,15 +35,46 @@ export class PassagesService {
   async list(query: PassageQueryDto): Promise<Paginated<PassageSummary>> {
     const search = query.search?.toLowerCase();
     const topic = query.topic?.toLowerCase();
+    const idFilter = query.ids
+      ? new Set(
+          query.ids
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean),
+        )
+      : null;
+
     const matches = (await this.passages.published())
+      .filter((p) => !idFilter || idFilter.has(p.id))
       .filter((p) => !query.level || p.doc.levelSlug === query.level)
       .filter((p) => !topic || p.doc.topic.toLowerCase() === topic)
+      .filter((p) => {
+        if (!query.duration) return true;
+        if (query.duration === 'quick') return p.doc.estimatedMinutes <= 2;
+        if (query.duration === 'standard') return p.doc.estimatedMinutes >= 3 && p.doc.estimatedMinutes <= 4;
+        return p.doc.estimatedMinutes >= 5;
+      })
       .filter(
         (p) =>
           !search ||
           [p.doc.title, p.doc.summary, p.doc.topic].some((field) => field.toLowerCase().includes(search)),
       )
-      .sort(byLevelThenTitle);
+      .sort((a, b) => {
+        switch (query.sort) {
+          case 'shortest':
+            return a.doc.estimatedMinutes - b.doc.estimatedMinutes || byLevelThenTitle(a, b);
+          case 'longest':
+            return b.doc.estimatedMinutes - a.doc.estimatedMinutes || byLevelThenTitle(a, b);
+          case 'words-asc':
+            return a.doc.wordCount - b.doc.wordCount || byLevelThenTitle(a, b);
+          case 'words-desc':
+            return b.doc.wordCount - a.doc.wordCount || byLevelThenTitle(a, b);
+          case 'alpha':
+            return a.doc.title.localeCompare(b.doc.title);
+          default:
+            return byLevelThenTitle(a, b);
+        }
+      });
     const page = paginate(matches, query.page, query.pageSize);
     return { ...page, items: page.items.map(toPassageSummary) };
   }

@@ -1,10 +1,11 @@
 'use client';
 
 import { clampTargetWpm, DEFAULT_TARGET_WPM, segmentText } from '@readup/reading-engine';
-import type { GlossaryEntry, PracticeMode, QuizAnswer } from '@readup/types';
+import type { GlossaryEntry, PracticeMode, StartedSession, QuizAnswer } from '@readup/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -18,8 +19,13 @@ import { ApiError, errorMessage } from '@/lib/api-client';
 import { formatClock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { QuizStep } from './quiz-step';
-import { FlashText, MeasureText, PacerText } from './reader-views';
-import { FONT_SIZE_CLASSES, useReaderPreferences } from './reader-preferences';
+import { FlashText, MeasureText, PacerText, ScrollText } from './reader-views';
+import {
+  FONT_FAMILY_CLASSES,
+  FONT_SIZE_CLASSES,
+  LINE_SPACING_CLASSES,
+  useReaderPreferences,
+} from './reader-preferences';
 import { type ResultView, ResultStep } from './result-step';
 import { SetupStep, WpmControl } from './setup-step';
 import { usePacer } from './use-pacer';
@@ -31,7 +37,9 @@ type Phase = 'setup' | 'reading' | 'quiz' | 'result';
 const isInteractive = (target: EventTarget | null) =>
   target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName);
 
-export function PracticeScreen({ passageId }: { passageId: string }) {
+export function PracticeScreen({ passageId: routeId }: { passageId: string }) {
+  const pathname = usePathname();
+  const passageId = routeId === '_' ? (pathname?.split('/').filter(Boolean).at(-1) ?? routeId) : routeId;
   const queryClient = useQueryClient();
   const identity = useIdentity();
   const { data: profile } = useProfile();
@@ -40,14 +48,15 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
 
   const passage = useQuery({ queryKey: queryKeys.passage(passageId), queryFn: () => api.passage(passageId) });
   const [phase, setPhase] = useState<Phase>('setup');
+  const [material, setMaterial] = useState<StartedSession | null>(null);
   const questions = useQuery({
-    queryKey: queryKeys.questions(passageId),
-    queryFn: () => api.questions(passageId),
+    queryKey: [...queryKeys.questions(passageId), material?.id],
+    queryFn: () => material?.questions ?? api.questions(passageId),
     enabled: phase !== 'setup',
     staleTime: Infinity,
   });
 
-  const segmented = useMemo(() => (passage.data ? segmentText(passage.data.content) : null), [passage.data]);
+  const segmented = useMemo(() => (passage.data ? segmentText(material?.readingText ?? passage.data.content) : null), [passage.data, material]);
   const clock = useReadingClock();
   const [sessionWpm, setSessionWpm] = useState<number | null>(null);
   const targetWpm = sessionWpm ?? profile?.targetWpm ?? DEFAULT_TARGET_WPM;
@@ -60,6 +69,7 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<ResultView | null>(null);
+  const [scrollPercent, setScrollPercent] = useState(0);
 
   const finishReading = useCallback(() => {
     setActiveMs(clock.stop());
@@ -72,7 +82,7 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
     tokenCount: segmented?.tokens.length ?? 0,
     chunkSize: prefs.chunkSize,
     wpm: targetWpm,
-    running: phase === 'reading' && clock.running && mode !== 'MEASURE',
+    running: phase === 'reading' && clock.running && mode !== 'MEASURE' && mode !== 'SCROLL',
     onFinish: finishReading,
   });
 
@@ -81,6 +91,7 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
   const begin = async () => {
     setSubmitError(null);
     setResult(null);
+    setScrollPercent(0);
     setStarting(true);
     try {
       const session = await api.startSession({
@@ -88,6 +99,7 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
         mode,
         targetWpm: mode === 'MEASURE' ? undefined : targetWpm,
       });
+      setMaterial(session);
       setSessionId(session.id);
     } catch (error) {
       toast.error(errorMessage(error));
@@ -104,6 +116,8 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
   const restart = () => {
     clock.reset();
     pacer.restart();
+    setScrollPercent(0);
+    setMaterial(null);
     setSessionId(null);
     setResult(null);
     setSubmitError(null);
@@ -192,12 +206,17 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
   }
   if (!segmented) return null;
 
-  const fontClass = FONT_SIZE_CLASSES[prefs.fontSize];
+  const fontClass = cn(
+    FONT_SIZE_CLASSES[prefs.fontSize],
+    FONT_FAMILY_CLASSES[prefs.fontFamily],
+    LINE_SPACING_CLASSES[prefs.lineSpacing],
+  );
   const paused = phase === 'reading' && !clock.running;
+  const showPauseOverlay = paused && !selectedWord;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur-[20px]">
+    <div className="flex min-h-dvh flex-col bg-surface text-ink">
+      <header className="sticky top-0 z-20 border-b border-outline/80 bg-surface-low/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-8">
           <Link href="/library" className="label flex items-center gap-2 hover:text-ink">
             <ArrowLeft className="size-4" aria-hidden />
@@ -208,7 +227,9 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
             {phase === 'reading' || phase === 'quiz' ? formatClock(phase === 'reading' ? clock.displayMs : activeMs) : ''}
           </span>
         </div>
-        {phase === 'reading' && mode !== 'MEASURE' && <ProgressBar value={pacer.percent} label="Passage progress" />}
+        {phase === 'reading' && mode !== 'MEASURE' && (
+          <ProgressBar value={mode === 'SCROLL' ? scrollPercent : pacer.percent} label="Passage progress" />
+        )}
       </header>
 
       <main id="main" className={cn('mx-auto w-full max-w-6xl flex-1 px-4 md:px-8', phase === 'reading' ? 'pb-48 pt-12' : 'py-12')}>
@@ -223,6 +244,10 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
             onChunkSizeChange={prefs.setChunkSize}
             fontSize={prefs.fontSize}
             onFontSizeChange={prefs.setFontSize}
+            fontFamily={prefs.fontFamily}
+            onFontFamilyChange={prefs.setFontFamily}
+            lineSpacing={prefs.lineSpacing}
+            onLineSpacingChange={prefs.setLineSpacing}
             starting={starting || identity.status !== 'ready'}
             onStart={() => void begin()}
           />
@@ -230,7 +255,7 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
 
         {phase === 'reading' && (
           <div className="relative">
-            <div aria-hidden={paused} className={cn('transition-[filter]', paused && 'pointer-events-none select-none blur-md')}>
+            <div aria-hidden={showPauseOverlay} className={cn('transition-[filter]', showPauseOverlay && 'pointer-events-none select-none blur-md')}>
               {mode === 'MEASURE' && (
                 <MeasureText
                   segmented={segmented}
@@ -243,11 +268,34 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
               {mode === 'PACER' && (
                 <PacerText segmented={segmented} start={pacer.start} end={pacer.end} fontClass={fontClass} reducedMotion={reducedMotion} />
               )}
-              {mode === 'FLASH' && <FlashText tokens={segmented.tokens} start={pacer.start} end={pacer.end} />}
+              {mode === 'FLASH' && (
+                <FlashText
+                  tokens={segmented.tokens}
+                  start={pacer.start}
+                  end={pacer.end}
+                  fontClass={FONT_FAMILY_CLASSES[prefs.fontFamily]}
+                />
+              )}
+              {mode === 'SCROLL' && (
+                <ScrollText
+                  segmented={segmented}
+                  glossary={passage.data.glossary}
+                  fontClass={fontClass}
+                  wpm={targetWpm}
+                  running={phase === 'reading' && clock.running}
+                  onFinish={finishReading}
+                  onProgress={setScrollPercent}
+                  selectedWord={selectedWord?.word ?? null}
+                  onSelectWord={(entry) => {
+                    clock.pause();
+                    setSelectedWord(entry);
+                  }}
+                />
+              )}
             </div>
-            {paused && (
+            {showPauseOverlay && (
               <div className="absolute inset-0 flex items-start justify-center pt-24">
-                <div className="ambient-glow flex flex-col items-center gap-4 bg-surface-high/95 p-8 text-center backdrop-blur-[20px]">
+                <div className="ambient-glow flex flex-col items-center gap-4 rounded-2xl bg-surface-low/95 p-8 text-center backdrop-blur-md">
                   <span className="label text-primary">Paused</span>
                   <p className="max-w-xs text-sm text-ink-muted">The clock is stopped and the text is hidden until you resume.</p>
                   <Button onClick={clock.start} autoFocus>
@@ -280,14 +328,14 @@ export function PracticeScreen({ passageId }: { passageId: string }) {
       </main>
 
       {phase === 'reading' && (
-        <footer className="fixed inset-x-0 bottom-0 z-20 bg-surface-low/95 backdrop-blur-[20px]">
+        <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-outline/80 bg-surface-low/95 shadow-[0_-6px_24px_rgba(20,25,35,0.06)] backdrop-blur-md">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-8">
             <div className="flex items-center gap-3">
               <Button variant="secondary" onClick={togglePause} aria-label={clock.running ? 'Pause' : 'Resume'}>
                 {clock.running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
                 {clock.running ? 'Pause' : 'Resume'}
               </Button>
-              {mode === 'MEASURE' && (
+              {(mode === 'MEASURE' || mode === 'SCROLL') && (
                 <span className="hidden text-xs text-ink-subtle md:inline">Tap an underlined word for its meaning.</span>
               )}
             </div>

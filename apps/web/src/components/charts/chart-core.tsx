@@ -44,7 +44,7 @@ export function ChartTooltip({ title, rows, x, containerWidth }: { title: string
   return (
     <div
       role="presentation"
-      className="pointer-events-none absolute top-0 z-10 flex flex-col gap-2 bg-surface-highest/95 p-3 backdrop-blur-[20px]"
+      className="pointer-events-none absolute top-0 z-10 flex flex-col gap-2 rounded-lg border border-outline bg-surface-low/95 p-3 shadow-lg backdrop-blur-md"
       style={{ left, width }}
     >
       <span className="truncate text-xs text-ink-muted">{title}</span>

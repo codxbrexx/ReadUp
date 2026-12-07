@@ -28,7 +28,12 @@ export function SegmentedControl<T extends string | number>({
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    const delta =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : 0;
     if (delta === 0) return;
     event.preventDefault();
     const next = (index + delta + options.length) % options.length;
@@ -39,7 +44,14 @@ export function SegmentedControl<T extends string | number>({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex flex-wrap gap-1 bg-surface-lowest p-1', className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn(
+        'inline-flex flex-wrap gap-1 rounded-lg border border-outline bg-surface-mid p-1',
+        className,
+      )}
+    >
       {options.map((option, index) => {
         const checked = option.value === value;
         return (
@@ -56,9 +68,11 @@ export function SegmentedControl<T extends string | number>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'font-sans font-semibold uppercase tracking-[0.12em] transition-colors',
-              size === 'sm' ? 'px-2.5 py-1.5 text-[0.65rem]' : 'px-4 py-2 text-xs',
-              checked ? 'bg-surface-high text-primary' : 'text-ink-muted hover:text-ink',
+              'rounded-md font-sans font-medium tracking-[-0.01em] transition-all',
+              size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-xs',
+              checked
+                ? 'bg-surface-low text-ink shadow-2xs ring-1 ring-black/5'
+                : 'text-ink-muted hover:text-ink',
             )}
           >
             {option.label}

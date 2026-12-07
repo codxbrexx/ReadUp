@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.1, 2026-11-11 |
+| **Version** | 2.2, 2026-12-07 |
 | **Status** | Implemented on `feature/readup-v2` |
 | **Supersedes** | `srs.md`, `idea.md` sections 6 and 7, the module list in `IMPLEMENTATION_PLAN.md` |
 | **Audience** | Engineers, reviewers, product owner |
@@ -23,7 +23,7 @@ promise, "read faster without losing understanding":
 | Quiz results were never stored against a session; accuracy was hard-coded to 100. | Speed was reported without comprehension. | Completing a session submits reading time **and** answers together; the server grades both. |
 | No combined metric. | "Fast but understood nothing" looked like success. | **Effective Reading Rate (ERR) = WPM x comprehension** is the headline metric. |
 | No feedback loop. | Learners had to guess when to speed up or move up a level. | A deterministic **recommendation** after every session. |
-| One seeded passage. | The product could not be used. | A curated library: 3 passages per level, each with a quiz and glossary. |
+| One seeded passage. | The product could not be used. | A curated library of 16 passages across four levels, with quizzes and a seeded dictionary of 121 words. |
 | Visitors had to sign up before reading. | The main call to action led to a wall. | Every visitor gets an anonymous learner profile and can practise at once. |
 | Vocabulary was unrelated to reading; "spaced repetition" was advertised but absent. | No vocabulary growth loop. | Words are looked up **inside the passage**, saved with one tap and reviewed on a Leitner schedule. |
 | Progress counters were updated fire-and-forget and could drift. | Unreliable statistics. | Progress is **derived** from completed sessions. |
@@ -46,7 +46,7 @@ promise, "read faster without losing understanding":
 
 | Persona | Need | What ReadUp gives them |
 |---|---|---|
-| **Starter** (CEFR A1) | Confidence, short easy texts, no pressure | Short passages, large text, Measure mode that hides speed until the end |
+| **Starter** (CEFR A1) | Confidence, short easy texts, no pressure | Guided sound and story lessons, untimed paragraph focus, large text and optional spoken lesson text |
 | **Improver** (A2 to B1) | Smoother reading, vocabulary | Glossary look-ups, saved words, gentle pace increases |
 | **Fluent reader** (B2 to C2) | Speed and efficiency | Pacer and Flash training, ERR tracking, harder texts |
 | **Exam or work reader** | Measurable progress | History, trends, streaks, per-level statistics |
@@ -55,7 +55,7 @@ promise, "read faster without losing understanding":
 ### 2.2 Core loop
 
 ```
- Recommended passage -> Read (Measure, Pacer or Flash) -> Quiz (3 to 5 questions)
+ Recommended passage -> Read (Measure, Pacer, Flash or Scroll) -> Quiz (3 to 5 questions)
         ^                                                        |
         |                                                        v
    progress, streak, vocabulary  <-  Result: WPM, comprehension, ERR and the next step
@@ -100,8 +100,8 @@ Status: **Done**, or **Deferred** with the reason.
 | FR-ID-2 | P0 | The API verifies a Firebase ID token on every non-public request and scopes all data to that uid. | Done |
 | FR-ID-3 | P0 | Roles `USER` and `ADMIN` are stored on the profile. Admin endpoints return 403 for others. Learners cannot change their own role. | Done |
 | FR-ID-4 | P0 | An operator can promote a learner with `pnpm make-admin <learner-id>`. The profile page shows the learner ID. | Done |
-| FR-ID-5 | P2 | Email sign-up and sign-in, linking the anonymous profile so progress is kept (Firebase `linkWithCredential`). | Deferred by product decision |
-| FR-ID-6 | P2 | Password reset, email verification and social login. | Deferred with FR-ID-5 |
+| FR-ID-5 | P2 | Email sign-up and sign-in, linking the anonymous profile so progress is kept (Firebase `linkWithCredential`). | Implemented with guest UID preserved |
+| FR-ID-6 | P2 | Password reset, email verification and social login. | Password reset, email verification and Google sign-in implemented. |
 
 **AC:** a request without a token to a protected route returns 401; a forged token returns 401;
 `PATCH /users/me` with `role` returns 400; a learner calling an admin route gets 403.
@@ -128,7 +128,7 @@ Status: **Done**, or **Deferred** with the reason.
 
 | ID | P | Requirement | Status |
 |---|---|---|---|
-| FR-READ-1 | P0 | Three modes: Measure (default), Pacer and Flash. | Done |
+| FR-READ-1 | P0 | Four measured or training modes: Measure (default), Pacer, Flash and Scroll. | Done |
 | FR-READ-2 | P0 | Pause and resume in every mode. Only active time counts. Switching tabs pauses automatically. | Done |
 | FR-READ-3 | P0 | While paused the text is hidden, so paused time cannot be used to read. | Done |
 | FR-READ-4 | P0 | Pacer and Flash: target WPM slider (60 to 1000, step 10) and 1 to 3 words per step, adjustable while reading. | Done |
@@ -204,8 +204,24 @@ All progress values are derived from completed sessions; there are no separately
 | ID | P | Requirement | Status |
 |---|---|---|---|
 | FR-ENG-1 | P0 | `analyzeText` returns words, sentences, syllables, sentence length, Flesch reading ease, Flesch-Kincaid grade, share of complex words, CEFR estimate, suggested level and estimated minutes. | Done |
-| FR-ENG-2 | P0 | The CEFR estimate is hybrid: 60 % Flesch-Kincaid grade, 40 % lexical load. It places all 12 seed passages at their intended level. | Done |
+| FR-ENG-2 | P0 | The CEFR estimate is hybrid: 60 % Flesch-Kincaid grade, 40 % lexical load. The suggested level and the editorially assigned level are available separately. | Done |
 | FR-ENG-3 | P0 | Pure, dependency-free functions shared by API and web, with at least 90 % line coverage (currently 100 %). | Done |
+
+---
+
+### 4.11 Independent reading, lessons and games
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| FR-ROOM-1 | Accept a personal English text of up to 50,000 characters, an included sample or a published library passage. | Personal drafts require at least one counted word and stay in page memory. Library detail errors have a retry. |
+| FR-ROOM-2 | Offer a full text view, paragraph-by-paragraph focus and reader text size. | Preserve the current paragraph when toggling focus, bound both navigation buttons and reuse reading preferences. |
+| FR-LESSON-1 | Teach six words through letter groups, blending cues, model sentences and tiny stories. | A learner can open any lesson, use optional speech and answer a story question with the passage visible. |
+| FR-LESSON-2 | Support retries and show evidence after a correct response. | A correct answer marks that lesson complete on this device. Revisiting it allows fresh practice. |
+| FR-GAME-1 | Offer three-round Word match and Sentence builder games using lesson vocabulary. | Each run uses distinct words. Distractors are distinct and a sentence always starts scrambled. |
+| FR-GAME-2 | Score first-check success, offer clues and remember the best completed result for each game. | A missed round can be solved. A lower replay preserves the higher score. An incomplete run adds no result. |
+| FR-ROOM-3 | Make all three activities reachable from the landing page and the responsive navigation. | A visitor can read a sample, finish a lesson or play without onboarding. These interactions create no graded sessions. |
+
+The [phase documents](../plan/README.md) contain implementation mappings, pseudocode and test scenarios. Completion marks and game scores use device storage. Speech uses the browser's speech synthesis capability for authored lesson text. The existing learner analytics continue to derive from completed server sessions.
 
 ---
 
@@ -286,5 +302,5 @@ Automated equivalents: `pnpm test` (unit) and `pnpm test:e2e` (API against fresh
 
 ## 9. Backlog
 
-Email accounts and account linking (FR-ID-5, FR-ID-6) · audio and text-to-speech · AI-generated
+Selective profile transfer · extended narration for the passage library · AI-generated
 passages and questions · teacher dashboards · certificates · native apps · payments.

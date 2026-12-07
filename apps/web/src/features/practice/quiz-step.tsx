@@ -80,8 +80,10 @@ export function QuizStep({
                 key={inputId}
                 htmlFor={inputId}
                 className={cn(
-                  'flex items-center gap-4 px-5 py-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
-                  checked ? 'bg-surface-high text-ink shadow-[inset_2px_0_0_var(--color-primary)]' : 'bg-surface-low text-ink-muted hover:bg-surface-high hover:text-ink',
+                  'flex items-center gap-4 rounded-xl border px-5 py-4 transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
+                  checked
+                    ? 'border-primary bg-primary/[0.05] text-ink ring-1 ring-primary/25'
+                    : 'border-outline/85 bg-surface-low text-ink-muted hover:border-ink-subtle/60 hover:bg-surface-mid/60 hover:text-ink',
                 )}
               >
                 <input
@@ -102,7 +104,7 @@ export function QuizStep({
       </fieldset>
 
       {error && (
-        <p role="alert" className="bg-error-container px-4 py-3 text-sm text-error">
+        <p role="alert" className="rounded-xl border border-error/30 bg-error-container px-4 py-3 text-sm text-error">
           {error}
         </p>
       )}

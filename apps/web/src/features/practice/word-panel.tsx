@@ -52,7 +52,7 @@ export function WordPanel({
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
-      className="ambient-glow fixed inset-x-4 bottom-28 z-30 mx-auto max-w-2xl bg-surface-high/95 p-6 backdrop-blur-[20px]"
+      className="ambient-glow fixed inset-x-4 bottom-28 z-30 mx-auto max-w-2xl rounded-2xl bg-surface-low/95 p-6 backdrop-blur-md"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

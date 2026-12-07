@@ -4,7 +4,7 @@ import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 import { DOC_ID_PATTERN } from '../common/pipes/doc-id.pipe';
 import { AnswerSheetDto } from '../passages/dto/passages.dto';
 
-export const PRACTICE_MODES: PracticeMode[] = ['MEASURE', 'PACER', 'FLASH'];
+export const PRACTICE_MODES: PracticeMode[] = ['MEASURE', 'PACER', 'FLASH', 'SCROLL'];
 
 export class StartSessionDto implements StartSessionRequest {
   @Matches(DOC_ID_PATTERN)

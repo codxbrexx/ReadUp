@@ -3,8 +3,12 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
+import { BooksModule } from './books/books.module';
 import { AdminGuard } from './common/guards/admin.guard';
 import { FirebaseAuthGuard } from './common/guards/firebase-auth.guard';
+import { ComprehensionModule } from './comprehension/comprehension.module';
+import { FluencyModule } from './fluency/fluency.module';
+import { HabitsModule } from './habits/habits.module';
 import { APP_CONFIG, type AppConfig, loadConfig } from './config/env';
 import { FirebaseModule } from './firebase/firebase.module';
 import { HealthController } from './health/health.controller';
@@ -30,6 +34,10 @@ import { VocabularyModule } from './vocabulary/vocabulary.module';
     PracticeModule,
     ProgressModule,
     VocabularyModule,
+    ComprehensionModule,
+    BooksModule,
+    FluencyModule,
+    HabitsModule,
     AdminModule,
   ],
   controllers: [HealthController],

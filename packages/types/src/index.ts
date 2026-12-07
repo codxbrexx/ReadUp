@@ -7,7 +7,7 @@ export type IsoDate = string;
 
 export type Role = 'USER' | 'ADMIN';
 export type ReadingGoal = 'SPEED' | 'COMPREHENSION' | 'BALANCED';
-export type PracticeMode = 'MEASURE' | 'PACER' | 'FLASH';
+export type PracticeMode = 'MEASURE' | 'PACER' | 'FLASH' | 'SCROLL';
 export type SessionStatus = 'IN_PROGRESS' | 'COMPLETED';
 
 export interface Paginated<T> {
@@ -86,10 +86,16 @@ export interface PassageDetail extends PassageSummary {
   glossary: Record<string, GlossaryEntry>;
 }
 
+export type PassageDurationFilter = 'quick' | 'standard' | 'indepth';
+export type PassageSortOption = 'default' | 'shortest' | 'longest' | 'words-asc' | 'words-desc' | 'alpha';
+
 export interface PassageQuery {
   level?: LevelSlug;
   topic?: string;
   search?: string;
+  duration?: PassageDurationFilter;
+  sort?: PassageSortOption;
+  ids?: string;
   page?: number;
   pageSize?: number;
 }
@@ -150,6 +156,11 @@ export interface PracticeSession {
   effectiveWpm: number | null;
   correctCount: number | null;
   totalQuestions: number | null;
+}
+
+export interface StartedSession extends PracticeSession {
+  readingText: string;
+  questions: QuizQuestion[];
 }
 
 export interface SessionResult {
@@ -284,4 +295,162 @@ export interface HealthStatus {
   status: 'ok' | 'degraded';
   firestore: 'up' | 'down';
   timestamp: IsoDate;
+}
+
+export type ComprehensionActivityType =
+  | 'LITERAL'
+  | 'INFERENCE'
+  | 'SEQUENCE'
+  | 'SUMMARY'
+  | 'COMPARE'
+  | 'EXHIBIT';
+export type ComprehensionSupportMode = 'INDEPENDENT' | 'SUPPORTED';
+
+export interface ComprehensionAttempt {
+  id: string;
+  attemptId: string;
+  activityType: ComprehensionActivityType;
+  itemId: string;
+  itemVersion: string;
+  band: string;
+  title: string;
+  supportMode: ComprehensionSupportMode;
+  passed: boolean;
+  scoreLabel: string;
+  details: Record<string, unknown>;
+  createdAt: IsoDate;
+}
+
+export interface CreateComprehensionAttemptRequest {
+  attemptId: string;
+  activityType: ComprehensionActivityType;
+  itemId: string;
+  itemVersion: string;
+  band: string;
+  title: string;
+  supportMode: ComprehensionSupportMode;
+  passed: boolean;
+  scoreLabel: string;
+  details?: Record<string, unknown>;
+}
+
+export interface ComprehensionSummary {
+  totalAttempts: number;
+  independentPasses: number;
+  supportedPasses: number;
+  byType: Record<ComprehensionActivityType, number>;
+  recent: ComprehensionAttempt[];
+}
+
+export interface BookProgress {
+  bookId: string;
+  version: string;
+  activeChapterIndex: number;
+  activeParagraphIndex: number;
+  /** Highest chapter explicitly confirmed as finished; peeking ahead does not raise this. */
+  furthestConfirmedChapterIndex: number;
+  completedAt: IsoDate | null;
+  updatedAt: IsoDate;
+}
+
+export interface SaveBookProgressRequest {
+  version: string;
+  activeChapterIndex: number;
+  activeParagraphIndex: number;
+  /** True only when the learner explicitly confirms finishing the active chapter. */
+  confirmChapter?: boolean;
+  /** True only when the learner explicitly marks the entire book finished. */
+  markFinished?: boolean;
+}
+
+export type FluencyRunKind = 'PHRASE_REREAD' | 'ORAL_PRACTICE';
+
+export interface FluencyRun {
+  id: string;
+  runId: string;
+  packId: string;
+  title: string;
+  band: string;
+  kind: FluencyRunKind;
+  passNumber: number;
+  durationMs: number;
+  replays: number;
+  comprehensionCorrect: boolean;
+  /** True when the run was on an unseen transfer passage rather than a repeated passage. */
+  isTransfer: boolean;
+  createdAt: IsoDate;
+}
+
+export interface RecordFluencyRunRequest {
+  runId: string;
+  packId: string;
+  title: string;
+  band: string;
+  kind: FluencyRunKind;
+  passNumber: number;
+  durationMs: number;
+  replays: number;
+  comprehensionCorrect: boolean;
+  isTransfer: boolean;
+}
+
+export interface FluencySummary {
+  totalRuns: number;
+  repeatedRuns: number;
+  transferRuns: number;
+  oralRuns: number;
+  recent: FluencyRun[];
+}
+
+export type HabitGoalKind = 'MINUTES' | 'ACTIVITIES' | 'DAYS';
+export type HabitStrand = 'READING' | 'COMPREHENSION' | 'FLUENCY' | 'SPELLING' | 'VOCABULARY' | 'BOOKS';
+
+export interface HabitGoalConfig {
+  version: number;
+  goalKind: HabitGoalKind;
+  targetValue: number;
+  eligibleStrands: HabitStrand[];
+  paused: boolean;
+  hideStreak: boolean;
+  timezone: string;
+  /** Timestamp when the current target takes effect (prospective rule changes). */
+  effectiveAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface UpdateHabitGoalRequest {
+  goalKind: HabitGoalKind;
+  targetValue: number;
+  eligibleStrands: HabitStrand[];
+  paused: boolean;
+  hideStreak: boolean;
+  timezone: string;
+}
+
+export interface HabitEvent {
+  eventId: string;
+  strand: HabitStrand;
+  minutes: number;
+  localDate: string;
+  label: string;
+  createdAt: IsoDate;
+}
+
+export interface RecordHabitEventRequest {
+  eventId: string;
+  strand: HabitStrand;
+  minutes: number;
+  localDate: string;
+  label: string;
+}
+
+export interface HabitSummary {
+  config: HabitGoalConfig;
+  todayLocalDate: string;
+  todayEligibleMinutes: number;
+  todayEligibleActivities: number;
+  weeklyMinutes: number;
+  weeklyActivities: number;
+  daysSinceLastActive: number | null;
+  recentEvents: HabitEvent[];
 }

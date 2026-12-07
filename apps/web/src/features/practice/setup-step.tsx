@@ -2,13 +2,18 @@
 
 import { MAX_TARGET_WPM, MIN_TARGET_WPM } from '@readup/reading-engine';
 import type { PassageDetail, PracticeMode } from '@readup/types';
-import { Gauge, Play, Zap } from 'lucide-react';
+import { ChevronsDown, Gauge, Play, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Kbd, LevelBadge } from '@/components/ui/data';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { FontSize } from './reader-preferences';
+import {
+  FONT_FAMILY_CLASSES,
+  type FontFamily,
+  type FontSize,
+  type LineSpacing,
+} from './reader-preferences';
 
 const MODES: Array<{ value: PracticeMode; title: string; body: string; icon: typeof Gauge }> = [
   {
@@ -28,6 +33,12 @@ const MODES: Array<{ value: PracticeMode; title: string; body: string; icon: typ
     title: 'Flash',
     body: 'Words appear one chunk at a time in the same spot. Trains fast word recognition.',
     icon: Zap,
+  },
+  {
+    value: 'SCROLL',
+    title: 'Auto-Scroll',
+    body: 'Text smoothly glides upward at your target reading speed. Keeps your eyes in a steady, relaxed focal zone.',
+    icon: ChevronsDown,
   },
 ];
 
@@ -63,6 +74,10 @@ export function SetupStep({
   onChunkSizeChange,
   fontSize,
   onFontSizeChange,
+  fontFamily,
+  onFontFamilyChange,
+  lineSpacing,
+  onLineSpacingChange,
   starting,
   onStart,
 }: {
@@ -75,6 +90,10 @@ export function SetupStep({
   onChunkSizeChange: (size: number) => void;
   fontSize: FontSize;
   onFontSizeChange: (size: FontSize) => void;
+  fontFamily: FontFamily;
+  onFontFamilyChange: (family: FontFamily) => void;
+  lineSpacing: LineSpacing;
+  onLineSpacingChange: (spacing: LineSpacing) => void;
   starting: boolean;
   onStart: () => void;
 }) {
@@ -98,7 +117,7 @@ export function SetupStep({
         <h2 id="mode-title" className="label">
           Choose a mode
         </h2>
-        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-px md:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {MODES.map(({ value, title, body, icon: Icon }) => {
             const checked = value === mode;
             return (
@@ -109,8 +128,10 @@ export function SetupStep({
                 aria-checked={checked}
                 onClick={() => onModeChange(value)}
                 className={cn(
-                  'flex flex-col gap-3 p-6 text-left transition-colors',
-                  checked ? 'bg-surface-high shadow-[inset_0_2px_0_var(--color-primary)]' : 'bg-surface-low hover:bg-surface-high',
+                  'flex flex-col gap-3 rounded-xl border p-5 text-left transition-all',
+                  checked
+                    ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-xs'
+                    : 'border-outline/85 bg-surface-low hover:border-ink-subtle/60 hover:bg-surface-mid/60',
                 )}
               >
                 <Icon className={cn('size-5', checked ? 'text-primary' : 'text-ink-subtle')} aria-hidden />
@@ -122,20 +143,22 @@ export function SetupStep({
         </div>
       </section>
 
-      <section className="flex flex-col gap-6 bg-surface-low p-6">
+      <section className="flex flex-col gap-6 rounded-xl border border-outline/85 bg-surface-low p-6 shadow-[0_1px_3px_rgba(20,25,35,0.04)]">
         {mode !== 'MEASURE' && (
           <>
             <WpmControl value={targetWpm} onChange={onTargetWpmChange} />
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="label">Words per step</span>
-              <SegmentedControl
-                label="Words per step"
-                size="sm"
-                options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
-                value={chunkSize}
-                onChange={onChunkSizeChange}
-              />
-            </div>
+            {mode !== 'SCROLL' && (
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="label">Words per step</span>
+                <SegmentedControl
+                  label="Words per step"
+                  size="sm"
+                  options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+                  value={chunkSize}
+                  onChange={onChunkSizeChange}
+                />
+              </div>
+            )}
           </>
         )}
         <div className="flex flex-wrap items-center gap-4">
@@ -153,6 +176,38 @@ export function SetupStep({
             onChange={onFontSizeChange}
           />
         </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="label">Reading font</span>
+          <SegmentedControl
+            label="Reading font"
+            size="sm"
+            options={[
+              { value: 'literata' as const, label: 'Literata' },
+              { value: 'editorial' as const, label: 'Source Serif' },
+              { value: 'hyperlegible' as const, label: 'Hyperlegible' },
+              { value: 'mono' as const, label: 'Mono' },
+            ]}
+            value={fontFamily}
+            onChange={onFontFamilyChange}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="label">Line spacing</span>
+          <SegmentedControl
+            label="Line spacing"
+            size="sm"
+            options={[
+              { value: 'compact' as const, label: 'Compact' },
+              { value: 'comfortable' as const, label: 'Comfortable' },
+              { value: 'relaxed' as const, label: 'Relaxed' },
+            ]}
+            value={lineSpacing}
+            onChange={onLineSpacingChange}
+          />
+        </div>
+        <p className={cn('rounded-lg border border-outline/70 bg-surface-mid px-4 py-3 text-base text-ink-muted', FONT_FAMILY_CLASSES[fontFamily])}>
+          Preview: Clear typography reduces eye strain and helps you sustain focus across longer passages.
+        </p>
         <p className="text-xs text-ink-subtle">
           While reading: <Kbd>Space</Kbd> pause or resume
           {mode !== 'MEASURE' && (

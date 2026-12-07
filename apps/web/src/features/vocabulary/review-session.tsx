@@ -75,7 +75,7 @@ export function ReviewSession({ words, onDone }: { words: SavedWord[]; onDone: (
         <ProgressBar value={index} max={queue.length} label="Review progress" />
       </div>
 
-      <div className="ambient-glow flex min-h-72 flex-col items-center justify-center gap-4 bg-surface-low p-10 text-center">
+      <div className="ambient-glow flex min-h-72 flex-col items-center justify-center gap-4 rounded-2xl bg-surface-low p-10 text-center">
         <span className="label">
           {current.partOfSpeech} · box {current.box} of {MAX_BOX}
         </span>
@@ -93,7 +93,7 @@ export function ReviewSession({ words, onDone }: { words: SavedWord[]; onDone: (
       </div>
 
       {revealed ? (
-        <div className="grid grid-cols-2 gap-px">
+        <div className="grid grid-cols-2 gap-3">
           <Button variant="secondary" size="lg" onClick={() => answer(false)} disabled={review.isPending}>
             <RotateCcw className="size-4" aria-hidden />
             Not yet <Kbd>1</Kbd>

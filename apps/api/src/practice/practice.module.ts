@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Module, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { Paginated, PracticeSession, SessionResult } from '@readup/types';
+import type { Paginated, PracticeSession, SessionResult, StartedSession } from '@readup/types';
 import { type AuthUser, CurrentUser } from '../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { DocIdPipe } from '../common/pipes/doc-id.pipe';
@@ -15,7 +15,7 @@ export class PracticeController {
 
   /** Starts the server clock for a reading session. */
   @Post()
-  start(@CurrentUser() user: AuthUser, @Body() dto: StartSessionDto): Promise<PracticeSession> {
+  start(@CurrentUser() user: AuthUser, @Body() dto: StartSessionDto): Promise<StartedSession> {
     return this.practice.start(user, dto);
   }
 

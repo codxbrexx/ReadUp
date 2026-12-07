@@ -1,63 +1,54 @@
 @import 'tailwindcss';
 
 /*
- * "Editorial Chronometer" design system (see stitch_readup_design_system/obsidian_monolith).
- * Dark baseline, 0px corners, depth through background shifts instead of lines,
- * Newsreader for reading, Inter for the interface, gold only for the focal point.
+ * Pure White & Cool Neutral Zinc/Slate Light Design System.
+ * Zero warm cream: crisp white elevated cards, cool #f7f7f8 light-gray bands,
+ * 1px neutral hairlines, obsidian charcoal primary buttons, indigo focal accents,
+ * Plus Jakarta Sans UI clarity, and Literata editorial reading/display serif.
  */
 @theme {
-  --color-surface: #0c0e12;
-  --color-surface-lowest: #08090c;
-  --color-surface-low: #111319;
-  --color-surface-mid: #161a21;
-  --color-surface-high: #1b2029;
-  --color-surface-highest: #232a36;
+  --color-surface: #ffffff;
+  --color-surface-lowest: #f7f7f8;
+  --color-surface-low: #ffffff;
+  --color-surface-mid: #f4f4f5;
+  --color-surface-high: #e4e4e7;
+  --color-surface-highest: #d4d4d8;
 
-  --color-ink: #e0e5f5;
-  --color-ink-muted: #a5abb9;
-  /* 5.1:1 on surface: the dimmest colour allowed for text that must be read. */
-  --color-ink-subtle: #7f8696;
+  --color-ink: #09090b;
+  --color-ink-muted: #52525b;
+  --color-ink-subtle: #71717a;
 
-  --color-primary: #eec224;
-  --color-primary-dim: #dfb40e;
-  --color-on-primary: #1a1400;
+  --color-primary: #4338ca;
+  --color-primary-dim: #3730a3;
+  --color-on-primary: #ffffff;
 
-  --color-outline: #424854;
-  --color-error: #ed7f64;
-  --color-error-container: #3a1a12;
-  --color-success: #7dd3a0;
-  --color-success-container: #12291d;
-  --color-info: #8ab4f8;
+  --color-outline: #e4e4e7;
+  --color-error: #dc2626;
+  --color-error-container: #fef2f2;
+  --color-success: #15803d;
+  --color-success-container: #f0fdf4;
+  --color-info: #0284c7;
 
-  /*
-   * Chart marks, validated with the dataviz palette checks against the chart surface
-   * (surface-low #111319): the accent is an in-band yellow (the brand gold is too light
-   * for marks at L 0.83), the context gray is the emphasis form's de-emphasis hue.
-   */
-  --color-chart-accent: #c98500;
-  --color-chart-context: #7f8696;
-  --color-chart-comprehension: #3987e5;
-  --color-chart-grid: #1b2029;
-  --color-chart-axis: #2c3340;
+  /* Data-visualization palette tuned for crisp white surfaces. */
+  --color-chart-accent: #4338ca;
+  --color-chart-context: #94a3b8;
+  --color-chart-comprehension: #0d9488;
+  --color-chart-grid: #f4f4f5;
+  --color-chart-axis: #d4d4d8;
 
-  --default-transition-duration: 150ms;
+  --default-transition-duration: 140ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @theme inline {
-  --font-serif: var(--font-newsreader), Georgia, 'Times New Roman', serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-sans-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
-  *,
-  ::before,
-  ::after {
-    border-radius: 0;
-  }
-
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -67,7 +58,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
     color: var(--color-ink);
   }
 
@@ -87,23 +78,55 @@
   input[type='range'],
   input[type='radio'],
   input[type='checkbox'] {
-    accent-color: var(--color-primary);
+    accent-color: #111827;
   }
 }
 
 @layer components {
-  /* Technical label voice: uppercase Inter at 0.75rem. */
   .label {
-    @apply font-sans text-xs font-semibold tracking-[0.14em] uppercase text-ink-muted;
+    @apply font-sans text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-ink-subtle;
   }
 
-  /* "Ghost border" fallback: the outline at low opacity, only where separation is essential. */
   .ghost-border {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-outline) 60%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-outline);
   }
 
   .ambient-glow {
-    box-shadow: 0 0 40px color-mix(in srgb, var(--color-primary) 5%, transparent);
+    box-shadow:
+      0 20px 48px -18px rgba(9, 9, 11, 0.12),
+      0 2px 8px -2px rgba(9, 9, 11, 0.05),
+      0 0 0 1px var(--color-outline);
+  }
+
+  .showcase-aura {
+    background:
+      radial-gradient(65% 85% at 15% 15%, rgba(199, 210, 254, 0.45), transparent 70%),
+      radial-gradient(60% 80% at 88% 82%, rgba(186, 230, 253, 0.42), transparent 72%),
+      #f8fafc;
+  }
+
+  .hero-dot-field {
+    background-image:
+      radial-gradient(#cbd5e1 1px, transparent 1px),
+      radial-gradient(rgba(99, 102, 241, 0.28) 1px, transparent 1px);
+    background-size: 24px 24px, 48px 48px;
+    background-position: 0 0, 12px 12px;
+  }
+
+  .font-reader-literata {
+    font-family: var(--font-literata), Georgia, 'Times New Roman', serif;
+  }
+
+  .font-reader-editorial {
+    font-family: var(--font-editorial), Georgia, 'Times New Roman', serif;
+  }
+
+  .font-reader-hyperlegible {
+    font-family: var(--font-hyperlegible), var(--font-sans-ui), system-ui, sans-serif;
+  }
+
+  .font-reader-mono {
+    font-family: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
   }
 }
 

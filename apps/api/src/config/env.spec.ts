@@ -9,6 +9,7 @@ describe('loadConfig', () => {
       nodeEnv: 'development',
       webOrigins: ['http://localhost:3000'],
       throttleLimit: 120,
+      trustProxy: false,
       firebase: {
         projectId: 'demo-readup',
         clientEmail: undefined,
@@ -39,8 +40,16 @@ describe('loadConfig', () => {
     expect(config.firebase.privateKey).toBe('line1\nline2');
   });
 
+  it('falls back to Firebase runtime project environment variables', () => {
+    expect(loadConfig({ GCLOUD_PROJECT: 'readup-b3408' }).firebase.projectId).toBe('readup-b3408');
+    expect(
+      loadConfig({ FIREBASE_CONFIG: JSON.stringify({ projectId: 'readup-b3408' }) }).firebase.projectId,
+    ).toBe('readup-b3408');
+  });
+
   it.each([
     [{}, 'FIREBASE_PROJECT_ID is required'],
+    [{ FIREBASE_CONFIG: 'not-json' }, 'FIREBASE_PROJECT_ID is required'],
     [{ ...BASE, NODE_ENV: 'staging' }, 'NODE_ENV must be one of'],
     [{ ...BASE, PORT: 'abc' }, 'PORT must be a positive integer'],
     [{ ...BASE, NODE_ENV: 'production', FIRESTORE_EMULATOR_HOST: 'x:1' }, 'Emulator hosts must not be set'],
