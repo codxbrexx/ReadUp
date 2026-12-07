@@ -1,5 +1,7 @@
 import {
+  classifySpellingErrorPattern,
   CONTEXT_CHOICE_ITEMS,
+  ERROR_PATTERN_LESSONS,
   evaluateProofread,
   evaluateSpellingAttempt,
   PATTERN_PACKS,
@@ -7,7 +9,7 @@ import {
   SOUND_TILE_ITEMS,
   SPELLING_BANDS,
 } from './spelling-data';
-import { addDaysIso, notebookCardKey } from './spelling-store';
+import { addDaysIso, notebookCardKey, useSpellingStore } from './spelling-store';
 
 describe('Spelling Studio curriculum and grading', () => {
   it('provides a reviewed pattern pack for every advertised spelling band', () => {
@@ -80,6 +82,34 @@ describe('Spelling Studio curriculum and grading', () => {
     expect(notebookCardKey(' Cup ', 'US')).toBe('cup::US');
     const due = addDaysIso(1, new Date('2026-12-07T12:00:00.000Z'));
     expect(due.startsWith('2026-12-08')).toBe(true);
+  });
+
+  it('triggers error-pattern lesson only on 2+ distinct words and skips accepted variants (Feature 4.8)', () => {
+    const a2Pack = PATTERN_PACKS.find((p) => p.id === 'pack-a2-ing-endings')!;
+    const a2Verbs = PATTERN_PACKS.find((p) => p.id === 'pack-a2-silent-e-verbs')!;
+    const hoping = a2Pack.practice.find((t) => t.id === 'a2-hoping')!;
+    const making = a2Verbs.practice.find((t) => t.id === 'a2-making')!;
+
+    expect(classifySpellingErrorPattern('hopeing', hoping, 'US')).toBe('final-e-drop');
+    expect(classifySpellingErrorPattern('makeing', making, 'US')).toBe('final-e-drop');
+    // Ambiguous typo stays unclassified
+    expect(classifySpellingErrorPattern('hxping', hoping, 'US')).toBeNull();
+
+    // Accepted US/UK variant must never log a mistake
+    const b2Pack = PATTERN_PACKS.find((p) => p.band === 'B2')!;
+    const colour = b2Pack.practice.find((p) => p.id === 'b2-colour')!;
+    expect(classifySpellingErrorPattern('colour', colour, 'US')).toBeNull();
+
+    // Three retries of hopeing count once; adding makeing reaches 2 distinct words and pairs with riding
+    const store = useSpellingStore.getState();
+    store.recordPatternMiss('final-e-drop', hoping.id);
+    store.recordPatternMiss('final-e-drop', hoping.id);
+    store.recordPatternMiss('final-e-drop', hoping.id);
+    expect(useSpellingStore.getState().patternMisses['final-e-drop']).toEqual([hoping.id]);
+
+    store.recordPatternMiss('final-e-drop', making.id);
+    expect(useSpellingStore.getState().patternMisses['final-e-drop']).toEqual([hoping.id, making.id]);
+    expect(ERROR_PATTERN_LESSONS['final-e-drop'].transfer.targetUS).toBe('riding');
   });
 });
 

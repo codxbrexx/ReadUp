@@ -1,5 +1,6 @@
 export type SpellingBand = 'foundations' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type LanguageVariety = 'US' | 'UK';
+export type ErrorPatternTag = 'final-e-drop' | 'double-consonant' | 'consonant-y-ied';
 
 export const SPELLING_BANDS: Array<{
   id: SpellingBand;
@@ -124,6 +125,17 @@ export interface SpellingTarget {
   acceptedAlways?: string[];
   hint: string;
   commonMistakes?: Record<string, string>;
+  errorPatternTag?: ErrorPatternTag;
+  /** Exact authored error spellings that map unambiguously to `errorPatternTag`. */
+  errorPatternMistakes?: string[];
+}
+
+export interface ErrorPatternLesson {
+  tag: ErrorPatternTag;
+  title: string;
+  explanation: string;
+  workedExamples: Array<{ base: string; wrong: string; right: string }>;
+  transfer: SpellingTarget;
 }
 
 export interface PatternPack {
@@ -234,6 +246,8 @@ export const PATTERN_PACKS: PatternPack[] = [
         targetUS: 'hoping',
         targetUK: 'hoping',
         hint: 'Start from hope: drop the silent e before -ing.',
+        errorPatternTag: 'final-e-drop',
+        errorPatternMistakes: ['hopeing'],
         commonMistakes: {
           hopeing: 'Drop the silent e before adding -ing: hope → hoping.',
           hopping: 'Hopping (with two p’s) comes from hop. From hope, use one p: hoping.',
@@ -246,6 +260,8 @@ export const PATTERN_PACKS: PatternPack[] = [
         targetUS: 'planning',
         targetUK: 'planning',
         hint: 'Plan has one short vowel followed by one n, so double the n.',
+        errorPatternTag: 'double-consonant',
+        errorPatternMistakes: ['planing'],
         commonMistakes: {
           planing: 'Plan has a short /a/ vowel, so double the n: planning.',
         },
@@ -280,6 +296,8 @@ export const PATTERN_PACKS: PatternPack[] = [
         targetUS: 'carried',
         targetUK: 'carried',
         hint: 'Consonant r + y becomes -ied.',
+        errorPatternTag: 'consonant-y-ied',
+        errorPatternMistakes: ['carryed'],
         commonMistakes: {
           carryed: 'Change y after a consonant to i before -ed: carried.',
         },
@@ -291,6 +309,8 @@ export const PATTERN_PACKS: PatternPack[] = [
         targetUS: 'studied',
         targetUK: 'studied',
         hint: 'Consonant d + y becomes -ied.',
+        errorPatternTag: 'consonant-y-ied',
+        errorPatternMistakes: ['studyed'],
         commonMistakes: {
           studyed: 'Change y after d to i before -ed: studied.',
         },
@@ -443,7 +463,141 @@ export const PATTERN_PACKS: PatternPack[] = [
       },
     },
   },
+  {
+    id: 'pack-a2-silent-e-verbs',
+    band: 'A2',
+    title: 'Everyday final silent-e verbs (-ing)',
+    ruleSummary: 'Drop the final silent -e before adding -ing (make → making, bake → baking).',
+    contrasts: [
+      { base: 'make', derived: 'making', highlight: 'king', note: 'Drop the silent e after k before -ing.' },
+      { base: 'bake', derived: 'baking', highlight: 'king', note: 'Keep the long /a/ vowel and drop final e.' },
+    ],
+    practice: [
+      {
+        id: 'a2-making',
+        prompt: 'They are ___ warm soup in the community kitchen.',
+        reviewPrompt: 'Creating or preparing something (base: make): ___.',
+        targetUS: 'making',
+        targetUK: 'making',
+        hint: 'Drop silent e from make before adding -ing.',
+        errorPatternTag: 'final-e-drop',
+        errorPatternMistakes: ['makeing'],
+        commonMistakes: {
+          makeing: 'Drop the silent e before adding -ing: make → making.',
+        },
+      },
+      {
+        id: 'a2-baking',
+        prompt: 'Tomas is ___ whole-wheat loaves for Saturday morning.',
+        reviewPrompt: 'Cooking bread in an oven (base: bake): ___.',
+        targetUS: 'baking',
+        targetUK: 'baking',
+        hint: 'Drop silent e from bake before adding -ing.',
+        errorPatternTag: 'final-e-drop',
+        errorPatternMistakes: ['bakeing'],
+        commonMistakes: {
+          bakeing: 'Drop the silent e before adding -ing: bake → baking.',
+        },
+      },
+    ],
+    transfer: {
+      id: 'a2-writing',
+      prompt: 'She is ___ a thank-you note after visiting the archive.',
+      reviewPrompt: 'Putting words onto paper (base: write): ___.',
+      targetUS: 'writing',
+      targetUK: 'writing',
+      hint: 'Apply the same silent-e rule: write → writing.',
+      commonMistakes: {
+        writeing: 'Drop the silent e before adding -ing: write → writing.',
+        writting: 'Write keeps one t when dropping final e: writing.',
+      },
+    },
+  },
 ];
+
+export const ERROR_PATTERN_LESSONS: Record<ErrorPatternTag, ErrorPatternLesson> = {
+  'final-e-drop': {
+    tag: 'final-e-drop',
+    title: 'Drop final silent -e before -ing',
+    explanation:
+      'When a base word ends in a silent -e (hope, make, ride), drop that -e before adding a vowel suffix like -ing.',
+    workedExamples: [
+      { base: 'hope', wrong: 'hopeing', right: 'hoping' },
+      { base: 'make', wrong: 'makeing', right: 'making' },
+    ],
+    transfer: {
+      id: 'err-transfer-riding',
+      prompt: 'Unseen transfer check: She is ___ her bicycle home along the river road.',
+      reviewPrompt: 'Travelling on a bike (base: ride): ___.',
+      targetUS: 'riding',
+      targetUK: 'riding',
+      hint: 'Drop silent e on ride before -ing.',
+      commonMistakes: {
+        rideing: 'Drop the silent e on ride before -ing: riding.',
+      },
+    },
+  },
+  'double-consonant': {
+    tag: 'double-consonant',
+    title: 'Double final consonant after one short vowel',
+    explanation:
+      'When a stressed one-syllable word ends in one short vowel followed by a single consonant (plan, hop), double that consonant before -ing.',
+    workedExamples: [
+      { base: 'plan', wrong: 'planing', right: 'planning' },
+      { base: 'hop', wrong: 'hoping', right: 'hopping' },
+    ],
+    transfer: {
+      id: 'err-transfer-running',
+      prompt: 'Unseen transfer check: Morning buses are ___ on schedule today.',
+      reviewPrompt: 'Moving fast / operating (base: run): ___.',
+      targetUS: 'running',
+      targetUK: 'running',
+      hint: 'Run has one short vowel + one n, so double the n before -ing.',
+      commonMistakes: {
+        runing: 'Double the single n after the short vowel: running.',
+      },
+    },
+  },
+  'consonant-y-ied': {
+    tag: 'consonant-y-ied',
+    title: 'Change consonant + y to -ied',
+    explanation:
+      'When a verb ends in a consonant + y (carry, study, try), change y to i before adding -ed.',
+    workedExamples: [
+      { base: 'carry', wrong: 'carryed', right: 'carried' },
+      { base: 'study', wrong: 'studyed', right: 'studied' },
+    ],
+    transfer: {
+      id: 'err-transfer-tried',
+      prompt: 'Unseen transfer check: He ___ the side door after locking his keys.',
+      reviewPrompt: 'Past tense of try: ___.',
+      targetUS: 'tried',
+      targetUK: 'tried',
+      hint: 'Consonant r + y becomes -ied.',
+      commonMistakes: {
+        tryed: 'Change y after consonant r to i before -ed: tried.',
+      },
+    },
+  },
+};
+
+/**
+ * Classifies unambiguous misses against authored error-pattern tags (Feature 4.8).
+ * Accepted US/UK forms skip analysis, and ambiguous errors stay unclassified.
+ */
+export function classifySpellingErrorPattern(
+  rawInput: string,
+  target: SpellingTarget,
+  variety: LanguageVariety,
+): ErrorPatternTag | null {
+  const evaluation = evaluateSpellingAttempt(rawInput, target, variety);
+  if (evaluation.correct || !target.errorPatternTag || !target.errorPatternMistakes) {
+    return null;
+  }
+  return target.errorPatternMistakes.includes(evaluation.normalizedInput)
+    ? target.errorPatternTag
+    : null;
+}
 
 export interface ContextChoiceItem {
   id: string;
