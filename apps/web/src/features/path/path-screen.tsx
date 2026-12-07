@@ -73,7 +73,7 @@ export function PathScreen() {
         description="Pick a focus strand and your available minutes. ReadUp recommends a short sequence anchored in your due reviews and distinct independent evidence."
       />
 
-      <Panel className="mb-px space-y-5">
+      <Panel className="mb-4 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-2">
             <span className="label flex items-center gap-1.5 text-primary">
@@ -87,10 +87,10 @@ export function PathScreen() {
                   type="button"
                   onClick={() => setFocusStrand(opt.id)}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-medium transition-colors',
+                    'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                     focusStrand === opt.id
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-mid text-ink-muted hover:text-ink',
+                      ? 'bg-primary text-on-primary shadow-2xs'
+                      : 'border border-outline/70 bg-surface-mid text-ink-muted hover:text-ink',
                   )}
                 >
                   {opt.label}
@@ -111,10 +111,10 @@ export function PathScreen() {
                   type="button"
                   onClick={() => setBudgetMinutes(mins)}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-medium transition-colors',
+                    'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                     budgetMinutes === mins
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-mid text-ink-muted hover:text-ink',
+                      ? 'bg-primary text-on-primary shadow-2xs'
+                      : 'border border-outline/70 bg-surface-mid text-ink-muted hover:text-ink',
                   )}
                 >
                   {mins} min
@@ -135,10 +135,10 @@ export function PathScreen() {
                   type="button"
                   onClick={() => setOverrideMode(mode)}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-medium capitalize transition-colors',
+                    'rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors',
                     overrideMode === mode
-                      ? 'bg-surface-high text-ink ring-1 ring-primary'
-                      : 'bg-surface-mid text-ink-muted hover:text-ink',
+                      ? 'border border-primary bg-primary/[0.08] text-primary shadow-2xs'
+                      : 'border border-outline/70 bg-surface-mid text-ink-muted hover:text-ink',
                   )}
                 >
                   {mode}
@@ -148,18 +148,18 @@ export function PathScreen() {
           </div>
         </div>
 
-        <p className="bg-surface-mid p-4 text-sm text-ink-muted">
+        <p className="rounded-lg border border-outline/70 bg-surface-mid p-4 text-sm text-ink-muted">
           <strong className="text-ink">Why this path:</strong> {plan.rationale}
         </p>
 
         {plan.overBudgetNotice && (
-          <p role="status" className="bg-primary/10 p-3 text-xs text-primary">
+          <p role="status" className="rounded-lg border border-primary/25 bg-primary/[0.06] p-3 text-xs text-primary">
             {plan.overBudgetNotice}
           </p>
         )}
       </Panel>
 
-      <div className="grid gap-px bg-surface-mid lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Panel className="flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <span className="label text-primary">1 · Due review</span>
@@ -181,7 +181,7 @@ export function PathScreen() {
           )}
         </Panel>
 
-        <Panel className="flex flex-col justify-between gap-4 shadow-[inset_2px_0_0_var(--color-primary)]">
+        <Panel className="flex flex-col justify-between gap-4 border-primary/40 ring-1 ring-primary/20">
           <div className="space-y-2">
             <span className="label text-primary">2 · Recommended next ({plan.nextStep.strand})</span>
             <h2 className="font-serif text-2xl text-ink">{plan.nextStep.title}</h2>

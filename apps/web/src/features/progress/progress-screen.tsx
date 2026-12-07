@@ -13,6 +13,7 @@ import { LevelBadge, PageHeader, Panel, StatTile } from '@/components/ui/data';
 import { EmptyState, ErrorState, PageSpinner } from '@/components/ui/feedback';
 import { useIdentity } from '@/features/auth/auth-store';
 import { GRADED_BOOKS } from '@/features/books/books-data';
+import { PaceAdvisorPanel } from '@/features/fluency/pace-advisor-panel';
 import { useComprehensionStore } from '@/features/comprehension/comprehension-sync';
 import { useDeviceBest } from '@/features/reading-room/device-record';
 import { DETECTIVE_CASES, LADDER_PACKS } from '@/features/reading-room/game-packs';
@@ -32,7 +33,7 @@ const dayLabel = (date: string) => shortDate(`${date}T12:00:00Z`);
 function SpeedChart({ trend }: { trend: TrendPoint[] }) {
   return (
     <Panel>
-      <h2 className="font-serif text-2xl text-ink">Speed</h2>
+      <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Speed</h2>
       <p className="mb-6 mt-1 text-sm text-ink-muted">
         Your last {pluralize(trend.length, 'session')}. Effective rate counts only the words you understood.
       </p>
@@ -53,7 +54,7 @@ function SpeedChart({ trend }: { trend: TrendPoint[] }) {
 function ComprehensionChart({ trend }: { trend: TrendPoint[] }) {
   return (
     <Panel>
-      <h2 className="font-serif text-2xl text-ink">Comprehension</h2>
+      <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Comprehension</h2>
       <p className="mb-6 mt-1 text-sm text-ink-muted">
         Below {COMPREHENSION_FLOOR}% ReadUp suggests slowing down. From {COMPREHENSION_GOAL}% it suggests speeding up.
       </p>
@@ -82,7 +83,7 @@ function ActivityChart({ activity, goalMinutes }: { activity: ActivityDay[]; goa
   const lastIndex = activity.length - 1;
   return (
     <Panel>
-      <h2 className="font-serif text-2xl text-ink">Daily reading</h2>
+      <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Daily reading</h2>
       <p className="mb-6 mt-1 text-sm text-ink-muted">Minutes of active reading over the last 30 days. Today is highlighted.</p>
       <ColumnChart
         label="Minutes read per day, last 30 days"
@@ -131,7 +132,7 @@ function SessionHistory() {
 
   return (
     <Panel>
-      <h2 className="mb-6 font-serif text-2xl text-ink">Session history</h2>
+      <h2 className="mb-6 font-sans text-xl font-semibold tracking-tight text-ink">Session history</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm" aria-busy={sessions.isFetching}>
           <thead>
@@ -192,13 +193,13 @@ function CrossStrandJournal() {
     queryKey: queryKeys.booksProgress,
     queryFn: api.books.listProgress,
     enabled: identityReady,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
   });
   const fluencySummary = useQuery({
     queryKey: queryKeys.fluency,
     queryFn: api.fluency.summary,
     enabled: identityReady,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
   });
 
   const booksInvalid = identityReady && !booksProgress.isPending && !booksProgress.isError && !Array.isArray(booksProgress.data);
@@ -209,11 +210,11 @@ function CrossStrandJournal() {
   const activeBooks = Array.isArray(booksProgress.data) ? booksProgress.data.length : 0;
 
   return (
-    <Panel className="mt-px space-y-5">
+    <Panel className="mt-4 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="label text-primary">Learning journal · all strands</span>
-          <h2 className="mt-1 font-serif text-2xl text-ink">Comprehension, Fluency, Books, Spelling &amp; Games</h2>
+          <h2 className="mt-1 font-sans text-xl font-semibold tracking-tight text-ink">Comprehension, Fluency, Books, Spelling &amp; Games</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           <ButtonLink href="/books" variant="secondary" size="sm">
@@ -234,8 +235,8 @@ function CrossStrandJournal() {
         </div>
       </div>
 
-      <div className="grid gap-px bg-surface-mid sm:grid-cols-2 lg:grid-cols-5">
-        <div className="space-y-2 bg-surface-low p-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="space-y-2 rounded-xl border border-outline/80 bg-surface-mid/60 p-5">
           <span className="label text-primary">Chapter Books (Phase 3.7)</span>
           {!identityReady ? (
             <p className="text-xs text-ink-subtle">Sign in to view synced chapter progress</p>
@@ -260,7 +261,7 @@ function CrossStrandJournal() {
           )}
         </div>
 
-        <div className="space-y-2 bg-surface-low p-5">
+        <div className="space-y-2 rounded-xl border border-outline/80 bg-surface-mid/60 p-5">
           <span className="label text-primary">Fluency Studio (Phase 6)</span>
           {!identityReady ? (
             <p className="text-xs text-ink-subtle">Sign in to view fluency runs</p>
@@ -285,7 +286,7 @@ function CrossStrandJournal() {
           )}
         </div>
 
-        <div className="space-y-2 bg-surface-low p-5">
+        <div className="space-y-2 rounded-xl border border-outline/80 bg-surface-mid/60 p-5">
           <span className="label text-primary">Comprehension Lab (Phase 5)</span>
           <p className="text-sm text-ink">
             {labAttempts.length} {labAttempts.length === 1 ? 'attempt' : 'attempts'} ·{' '}
@@ -296,7 +297,7 @@ function CrossStrandJournal() {
           </p>
         </div>
 
-        <div className="space-y-2 bg-surface-low p-5">
+        <div className="space-y-2 rounded-xl border border-outline/80 bg-surface-mid/60 p-5">
           <span className="label text-primary">Spelling Studio ({spellingBand} · {spellingVariety})</span>
           <p className="text-sm text-ink">
             {spellingEvidence.firstTries} first tries · {spellingEvidence.repairs} supported repairs ·{' '}
@@ -308,7 +309,7 @@ function CrossStrandJournal() {
           </p>
         </div>
 
-        <div className="space-y-2 bg-surface-low p-5">
+        <div className="space-y-2 rounded-xl border border-outline/80 bg-surface-mid/60 p-5">
           <span className="label text-primary">Reading Games (separate personal bests)</span>
           <ul className="space-y-1 text-sm text-ink-muted">
             <li>Word match: {matchBest.best >= 0 ? `${matchBest.best} of ${ROUND_COUNT}` : 'Not played yet'}</li>
@@ -357,7 +358,7 @@ export function ProgressScreen() {
     <>
       <PageHeader eyebrow="Progress" title="Your progress" description={recommendation.message} />
 
-      <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Effective rate" value={summary.averageEffectiveWpm} unit="WPM" hint="Average words understood per minute" accent />
         <StatTile label="Reading speed" value={summary.averageWpm} unit="WPM" hint={`Best ${summary.bestWpm} WPM`} />
         <StatTile label="Comprehension" value={`${summary.averageComprehension}%`} hint={pluralize(summary.totalSessions, 'quiz', 'quizzes')} />
@@ -369,22 +370,23 @@ export function ProgressScreen() {
           icon={<Flame className="size-4" />}
         />
       </div>
-      <p className="mb-px bg-surface-low px-6 py-3 text-xs text-ink-subtle">
+      <p className="mt-4 rounded-xl border border-outline/75 bg-surface-low px-6 py-3 text-xs text-ink-subtle shadow-2xs">
         {pluralize(summary.totalSessions, 'session')} · {formatMinutes(summary.totalMinutes, true)} of reading ·{' '}
         {summary.totalWords.toLocaleString('en')} words read
       </p>
 
-      <div className="mt-px grid gap-px xl:grid-cols-2">
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <SpeedChart trend={trend} />
         <ComprehensionChart trend={trend} />
       </div>
-      <div className="mt-px">
+      <div className="mt-4">
         <ActivityChart activity={activity} goalMinutes={summary.today.goalMinutes} />
       </div>
+      <PaceAdvisorPanel />
 
-      <div className="mt-px grid gap-px lg:grid-cols-[1fr_2fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_2fr]">
         <Panel>
-          <h2 className="mb-6 font-serif text-2xl text-ink">By level</h2>
+          <h2 className="mb-6 font-sans text-xl font-semibold tracking-tight text-ink">By level</h2>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Average results per reading level</caption>
             <thead>

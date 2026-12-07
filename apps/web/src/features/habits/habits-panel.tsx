@@ -86,11 +86,11 @@ export function HabitsPanel({ timezone = 'UTC' }: { timezone?: string }) {
   const showGentleReturn = gapDays !== null && gapDays >= 2 && !cfg?.paused;
 
   return (
-    <Panel className="mt-px space-y-5">
+    <Panel className="mt-4 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="label text-primary">Reading habits · gentle &amp; configurable (8.2)</span>
-          <h2 className="mt-1 font-serif text-2xl text-ink">
+          <h2 className="mt-1 font-sans text-xl font-semibold tracking-tight text-ink">
             {cfg?.paused
               ? 'Goal paused — history preserved'
               : activeKind === 'MINUTES'
@@ -143,7 +143,7 @@ export function HabitsPanel({ timezone = 'UTC' }: { timezone?: string }) {
       )}
 
       {showGentleReturn && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-4 bg-surface-mid p-4">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/25 bg-primary/[0.05] p-4">
           <div className="space-y-1">
             <span className="label flex items-center gap-1.5 text-primary">
               <Sparkles className="size-3.5" aria-hidden />
@@ -160,14 +160,14 @@ export function HabitsPanel({ timezone = 'UTC' }: { timezone?: string }) {
       )}
 
       {editing && (
-        <div className="space-y-4 border-t border-surface-high pt-4">
+        <div className="space-y-4 border-t border-outline/75 pt-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1 text-sm">
               <span className="label text-xs text-ink-muted">Goal unit</span>
               <select
                 value={goalKind}
                 onChange={(e) => setGoalKind(e.target.value as HabitGoalKind)}
-                className="w-full bg-surface-lowest px-3 py-2 text-ink"
+                className="w-full rounded-lg border border-outline bg-surface-low px-3.5 py-2 text-ink focus:border-primary focus:outline-none"
               >
                 <option value="MINUTES">Eligible minutes per day</option>
                 <option value="ACTIVITIES">Eligible activities per day</option>
@@ -182,7 +182,7 @@ export function HabitsPanel({ timezone = 'UTC' }: { timezone?: string }) {
                 max={240}
                 value={targetValue}
                 onChange={(e) => setTargetValue(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full bg-surface-lowest px-3 py-2 text-ink"
+                className="w-full rounded-lg border border-outline bg-surface-low px-3.5 py-2 text-ink focus:border-primary focus:outline-none"
               />
             </label>
           </div>
@@ -199,10 +199,10 @@ export function HabitsPanel({ timezone = 'UTC' }: { timezone?: string }) {
                     aria-pressed={selected}
                     onClick={() => toggleStrand(s.id)}
                     className={cn(
-                      'px-3 py-1.5 text-xs font-medium transition-colors',
+                      'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                       selected
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-mid text-ink-muted hover:text-ink',
+                        ? 'bg-primary text-on-primary shadow-2xs'
+                        : 'border border-outline/70 bg-surface-mid text-ink-muted hover:text-ink',
                     )}
                   >
                     {s.label}
