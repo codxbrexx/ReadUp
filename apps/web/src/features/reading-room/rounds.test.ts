@@ -1,5 +1,5 @@
 import { LESSONS } from './lessons';
-import { makeRounds, ROUND_COUNT } from './rounds';
+import { acceptsSentence, GAME_BANDS, makeRounds, ROUND_COUNT } from './rounds';
 
 describe('reading curriculum', () => {
   it('has stable distinct lesson IDs and recoverable answers supported by each story', () => {
@@ -25,6 +25,22 @@ describe('reading curriculum', () => {
       }
     } finally {
       source.mockRestore();
+    }
+  });
+});
+
+describe('band-specific word games', () => {
+  it.each(GAME_BANDS)('provides distinct clues and solvable models in %s', (band) => {
+    const rounds = makeRounds(band);
+    expect(rounds).toHaveLength(3);
+    for (const { lesson, tiles, options } of rounds) {
+      expect(new Set(options).size).toBe(3);
+      expect(options).toContain(lesson.word);
+      expect(acceptsSentence(lesson, lesson.sentence)).toBe(true);
+      if (lesson.alternate) {
+        expect(lesson.alternate.split(' ').sort()).toEqual([...tiles].sort());
+        expect(acceptsSentence(lesson, lesson.alternate)).toBe(true);
+      }
     }
   });
 });
