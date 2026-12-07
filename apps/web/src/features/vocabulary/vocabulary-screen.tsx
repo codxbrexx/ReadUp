@@ -41,7 +41,7 @@ function WordRow({ word, now }: { word: SavedWord; now: number }) {
   const due = new Date(word.nextReviewAt).getTime() <= now;
 
   return (
-    <li className="grid gap-3 bg-surface-low p-5 transition-colors hover:bg-surface-high md:grid-cols-[12rem_1fr_auto] md:items-start">
+    <li className="grid gap-3 rounded-xl border border-outline/85 bg-surface-low p-5 shadow-[0_1px_2px_rgba(20,25,35,0.03)] transition-colors hover:border-primary/30 hover:bg-surface-mid/40 md:grid-cols-[12rem_1fr_auto] md:items-start">
       <div className="flex flex-col gap-1">
         <span className="font-serif text-2xl text-ink">{word.word}</span>
         <span className="label text-[0.65rem]">{word.partOfSpeech}</span>
@@ -134,20 +134,20 @@ export function VocabularyScreen() {
         </EmptyState>
       ) : (
         <>
-          <div className="mb-px grid grid-cols-3 gap-px">
+          <div className="mb-6 grid grid-cols-3 gap-4">
             <StatTile label="Saved" value={stats.total} />
             <StatTile label="Due now" value={stats.due} accent={stats.due > 0} />
             <StatTile label="Mastered" value={stats.mastered} hint={`Reached box ${MAX_BOX}`} />
           </div>
-          <label className="relative mb-6 mt-8 block max-w-sm">
+          <label className="relative mb-6 mt-4 block max-w-sm">
             <span className="sr-only">Search saved words</span>
-            <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
-            <Input type="search" placeholder="Search words or meanings" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-6" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+            <Input type="search" placeholder="Search words or meanings" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
           </label>
           {visible.length === 0 ? (
             <p className="text-sm text-ink-muted">No saved words match “{search}”.</p>
           ) : (
-            <ul className="flex flex-col gap-px">
+            <ul className="flex flex-col gap-3">
               {visible.map((word) => (
                 <WordRow key={word.id} word={word} now={now} />
               ))}

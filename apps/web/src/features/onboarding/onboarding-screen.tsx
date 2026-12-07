@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { SegmentedControl } from '@/components/ui/segmented';
+import { ReadUpMark } from '@/components/layout/logo';
 import { useProfile, useUpdateProfile } from '@/features/auth/use-profile';
 import { errorMessage } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,10 @@ export function OnboardingScreen() {
   return (
     <form onSubmit={submit} className="mx-auto flex max-w-4xl flex-col gap-12">
       <header className="flex flex-col gap-3">
-        <span className="label text-primary">Welcome to ReadUp</span>
+        <div className="flex items-center gap-2.5">
+          <ReadUpMark className="size-6" />
+          <span className="label text-primary">Welcome to ReadUp</span>
+        </div>
         <h1 className="font-serif text-4xl text-ink md:text-5xl">Set up your training</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
           Three quick choices. You can change all of them later on your profile, and ReadUp will suggest when to move
@@ -66,7 +70,7 @@ export function OnboardingScreen() {
 
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-4 font-serif text-2xl text-ink">1. Which sentence feels comfortable to read?</legend>
-        <div role="radiogroup" aria-label="Starting level" className="grid gap-px sm:grid-cols-2">
+        <div role="radiogroup" aria-label="Starting level" className="grid gap-3 sm:grid-cols-2">
           {READING_LEVELS.map((option) => {
             const checked = option.slug === level;
             return (
@@ -77,8 +81,10 @@ export function OnboardingScreen() {
                 aria-checked={checked}
                 onClick={() => setLevel(option.slug)}
                 className={cn(
-                  'flex flex-col gap-2 p-5 text-left transition-colors',
-                  checked ? 'bg-surface-high shadow-[inset_2px_0_0_var(--color-primary)]' : 'bg-surface-low hover:bg-surface-high',
+                  'flex flex-col gap-2 rounded-xl border p-5 text-left transition-all',
+                  checked
+                    ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-xs'
+                    : 'border-outline/85 bg-surface-low hover:border-ink-subtle/60 hover:bg-surface-mid/50',
                 )}
               >
                 <span className="label">
@@ -94,7 +100,7 @@ export function OnboardingScreen() {
 
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-4 font-serif text-2xl text-ink">2. What matters most to you?</legend>
-        <div role="radiogroup" aria-label="Reading goal" className="grid gap-px sm:grid-cols-3">
+        <div role="radiogroup" aria-label="Reading goal" className="grid gap-3 sm:grid-cols-3">
           {GOALS.map((option) => {
             const checked = option.value === goal;
             return (
@@ -105,8 +111,10 @@ export function OnboardingScreen() {
                 aria-checked={checked}
                 onClick={() => setGoal(option.value)}
                 className={cn(
-                  'flex flex-col gap-2 p-5 text-left transition-colors',
-                  checked ? 'bg-surface-high shadow-[inset_2px_0_0_var(--color-primary)]' : 'bg-surface-low hover:bg-surface-high',
+                  'flex flex-col gap-2 rounded-xl border p-5 text-left transition-all',
+                  checked
+                    ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-xs'
+                    : 'border-outline/85 bg-surface-low hover:border-ink-subtle/60 hover:bg-surface-mid/50',
                 )}
               >
                 <span className={cn('font-serif text-xl', checked ? 'text-primary' : 'text-ink')}>{option.label}</span>
