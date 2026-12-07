@@ -70,13 +70,13 @@ jobs:
           pnpm --filter @readup/types build
 
       - name: Test Reading Engine
-        run: pnpm --filter @readup/reading-engine run test --coverage
+        run: pnpm --filter @readup/reading-engine test -- --coverage
 
       - name: Test API unit tests
-        run: pnpm --filter @readup/api run test --coverage
+        run: pnpm --filter @readup/api test -- --coverage
 
       - name: Test Web unit tests
-        run: pnpm --filter @readup/web run test --coverage
+        run: pnpm --filter @readup/web test -- --coverage
 
   build:
     name: Production Build Verification
@@ -106,5 +106,8 @@ jobs:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAvl6g6eAUE445fTN2eCQ0L01LQsKPQjdU' }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'readup-b3408.firebaseapp.com' }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'readup-b3408' }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'readup-b3408.firebasestorage.app' }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '669340538007' }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || '1:669340538007:web:04bfca2c9fbb55279205d2' }}
-          NEXT_PUBLIC_API_URL: https://readup-api-yi28.onrender.com/api
+          NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || 'G-Y2FF4HJXKG' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_API_URL || 'https://readup-api-yi28.onrender.com/api' }}
