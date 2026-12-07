@@ -286,3 +286,45 @@ test('supports read aloud sentence tracking, paragraph bookmarks, and evidence n
   await page.getByRole('button', { name: 'Delete note' }).click();
   await expect(page.getByText('Bookmarks (1) & Notes (0)')).toBeVisible();
 });
+
+test('imported private copy resumes at its paragraph and requires an on-device voice', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', {value: {
+      getVoices: () => [{lang: 'en-US', localService: false}],
+      cancel() {}, speak() { throw new Error('Private text sent to remote voice'); },
+    }});
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {value: class {}});
+  });
+  await page.goto('/read');
+  await page.getByLabel('Import a UTF-8 text file').setInputFiles({
+    name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('First paragraph.\nSecond paragraph.'),
+  });
+  await expect(page.getByLabel('Paste your text')).toHaveValue('First paragraph.\nSecond paragraph.');
+  await page.getByRole('button', {name: 'Save a local copy'}).click();
+  await page.getByRole('button', {name: 'Read my text'}).click();
+  await page.getByRole('button', {name: 'Read aloud',exact:true}).click();
+  await expect(page.getByText(/Private text needs an on-device/)).toBeVisible();
+  await page.getByRole('button', {name:'Focus on one paragraph'}).click();
+  await page.getByRole('button', {name:'Next',exact:true}).click();
+  await page.reload();
+  await page.getByRole('button', {name:/First paragraph.*Second paragraph/}).click();
+  await expect(page.getByText('Paragraph 2 of 2')).toBeVisible();
+  await page.getByRole('button', {name:'Edit your text'}).click();
+  await page.getByRole('button', {name:'Remove copy'}).click();
+  await page.reload();
+  await expect(page.getByRole('region',{name:'Local text shelf'})).toHaveCount(0);
+});
+
+test('track print, reveal a contextual gloss and construct a digraph word', async ({page}) => {
+  await page.goto('/learn');
+  const tracking = page.getByRole('region', {name:'Print tracking'});
+  for (const word of ['I','see','rain.']) await tracking.getByRole('button',{name:word,exact:true}).press('Enter');
+  await expect(tracking.getByRole('button',{name:'Try a new line'})).toBeVisible();
+  await page.getByRole('button',{name:/Lesson 4.*Fish/i}).click();
+  await page.getByRole('button',{name:'Show Spanish meaning'}).click();
+  await expect(page.getByText('Un animal con aletas que vive en el agua.')).toBeVisible();
+  await page.getByText('Practise putting the sound groups in order').click();
+  for (const group of ['f','i','sh']) await page.getByRole('button',{name:group,exact:true}).press('Enter');
+  await page.getByRole('button',{name:'Check groups'}).click();
+  await expect(page.getByText('Correct. Blend the groups to read fish.')).toBeVisible();
+});
