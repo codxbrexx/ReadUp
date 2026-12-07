@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader, Panel } from '@/components/ui/data';
 import { focusHeading } from './focus-heading';
+import { WordWork } from './word-work';
+import { PrintTracking } from './print-tracking';
+import { DecodableStoryPanel, IrregularWordPanel } from './decoding-studio';
 import { useDeviceBest } from './device-record';
 import { LESSONS, type Lesson } from './lessons';
 
@@ -20,7 +23,7 @@ function LessonChoice({
   return (
     <li>
       <button
-        className="flex h-full w-full flex-col items-start gap-2 bg-surface-low p-5 text-left hover:bg-surface-high"
+        className="flex h-full w-full flex-col items-start gap-2 rounded-xl border border-outline/85 bg-surface-low p-5 text-left shadow-[0_1px_2px_rgba(20,25,35,0.04)] transition-all hover:border-primary/40 hover:bg-surface-mid/50 hover:shadow-md"
         onClick={open}
       >
         <span className="label">
@@ -154,6 +157,7 @@ function GuidedLesson({ lesson, next }: { lesson: Lesson; next?: () => void }) {
             text={`${lesson.word}. ${lesson.sentence}`}
             label="Hear the word and sentence"
           />
+          <WordWork lesson={lesson} />
           <Button onClick={() => setReading(true)}>Read the story</Button>
         </>
       )}
@@ -190,11 +194,16 @@ export function FirstLessons() {
           </Button>
         </>
       ) : (
-        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {LESSONS.map((item, i) => (
-            <LessonChoice key={item.id} lesson={item} index={i} open={() => setIndex(i)} />
-          ))}
-        </ol>
+        <div className="space-y-8">
+          <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {LESSONS.map((item, i) => (
+              <LessonChoice key={item.id} lesson={item} index={i} open={() => setIndex(i)} />
+            ))}
+          </ol>
+          <PrintTracking />
+          <DecodableStoryPanel />
+          <IrregularWordPanel />
+        </div>
       )}
     </>
   );
