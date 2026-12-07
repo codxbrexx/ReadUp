@@ -210,3 +210,16 @@ test.describe('Phase 3.7 Books & Phase 6 Fluency Studio', () => {
   });
 });
 
+
+test('a downloaded book opens and reloads offline', async ({page,context}) => {
+  await page.goto('/books');
+  await page.getByRole('button',{name:/Download text pack/}).first().click();
+  const link = page.getByRole('link',{name:'Open offline reader'}).first();
+  await expect(link).toBeVisible();
+  const path = await link.getAttribute('href');
+  await context.setOffline(true);
+  await page.goto(path!);
+  await expect(page.getByRole('heading',{name:'The River Road Letters'})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading',{name:/Chapter 3/})).toBeVisible();
+});
