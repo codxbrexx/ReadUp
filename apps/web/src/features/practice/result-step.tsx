@@ -56,7 +56,7 @@ function RecommendationCard({ recommendation, nextLevel }: { recommendation: Rec
     );
 
   return (
-    <section aria-labelledby="next-step" className="ambient-glow flex flex-col gap-4 bg-surface-mid p-6 md:flex-row md:items-center md:justify-between">
+    <section aria-labelledby="next-step" className="ambient-glow flex flex-col gap-4 rounded-xl bg-surface-low p-6 md:flex-row md:items-center md:justify-between">
       <div className="flex gap-4">
         <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
         <div className="flex flex-col gap-1">
@@ -88,13 +88,19 @@ export function ResultStep({ result, onPracticeAgain }: { result: ResultView; on
         <h1 className={cn('font-serif text-4xl md:text-5xl', tone)}>{text}</h1>
       </header>
 
-      <dl className="grid grid-cols-1 gap-px sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
           { label: MODE_LABEL[result.mode], value: result.wpm, unit: 'WPM' },
           { label: 'Comprehension', value: `${result.comprehension}%`, unit: `${result.grade.correctCount}/${result.grade.totalQuestions} correct` },
           { label: 'Effective reading rate', value: result.effectiveWpm, unit: 'words understood / min', accent: true },
         ].map((metric) => (
-          <div key={metric.label} className="flex flex-col gap-3 bg-surface-low p-6">
+          <div
+            key={metric.label}
+            className={cn(
+              'flex flex-col gap-3 rounded-xl border p-6 shadow-[0_1px_2px_rgba(20,25,35,0.03)]',
+              metric.accent ? 'border-primary/35 bg-primary/[0.04]' : 'border-outline/85 bg-surface-low',
+            )}
+          >
             <dt className="label">{metric.label}</dt>
             <dd className="flex flex-col gap-1">
               <span className={cn('font-serif text-6xl leading-none', metric.accent ? 'text-primary' : 'text-ink')}>{metric.value}</span>
@@ -110,9 +116,9 @@ export function ResultStep({ result, onPracticeAgain }: { result: ResultView; on
         <h2 id="review-title" className="font-serif text-3xl text-ink">
           Review your answers
         </h2>
-        <ol className="flex flex-col gap-px">
+        <ol className="flex flex-col gap-3">
           {result.grade.answers.map((answer, i) => (
-            <li key={answer.questionId} className="flex flex-col gap-3 bg-surface-low p-5">
+            <li key={answer.questionId} className="flex flex-col gap-3 rounded-xl border border-outline/85 bg-surface-low p-5">
               <div className="flex items-start gap-3">
                 {answer.correct ? (
                   <Check className="mt-1 size-4 shrink-0 text-success" aria-label="Correct" />

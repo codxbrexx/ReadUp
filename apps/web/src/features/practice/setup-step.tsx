@@ -117,7 +117,7 @@ export function SetupStep({
         <h2 id="mode-title" className="label">
           Choose a mode
         </h2>
-        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-px sm:grid-cols-2 lg:grid-cols-4">
+        <div role="radiogroup" aria-labelledby="mode-title" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {MODES.map(({ value, title, body, icon: Icon }) => {
             const checked = value === mode;
             return (
@@ -128,8 +128,10 @@ export function SetupStep({
                 aria-checked={checked}
                 onClick={() => onModeChange(value)}
                 className={cn(
-                  'flex flex-col gap-3 p-6 text-left transition-colors',
-                  checked ? 'bg-surface-high shadow-[inset_0_2px_0_var(--color-primary)]' : 'bg-surface-low hover:bg-surface-high',
+                  'flex flex-col gap-3 rounded-xl border p-5 text-left transition-all',
+                  checked
+                    ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-xs'
+                    : 'border-outline/85 bg-surface-low hover:border-ink-subtle/60 hover:bg-surface-mid/60',
                 )}
               >
                 <Icon className={cn('size-5', checked ? 'text-primary' : 'text-ink-subtle')} aria-hidden />
@@ -141,7 +143,7 @@ export function SetupStep({
         </div>
       </section>
 
-      <section className="flex flex-col gap-6 bg-surface-low p-6">
+      <section className="flex flex-col gap-6 rounded-xl border border-outline/85 bg-surface-low p-6 shadow-[0_1px_3px_rgba(20,25,35,0.04)]">
         {mode !== 'MEASURE' && (
           <>
             <WpmControl value={targetWpm} onChange={onTargetWpmChange} />
@@ -203,7 +205,7 @@ export function SetupStep({
             onChange={onLineSpacingChange}
           />
         </div>
-        <p className={cn('bg-surface-mid px-4 py-3 text-base text-ink-muted', FONT_FAMILY_CLASSES[fontFamily])}>
+        <p className={cn('rounded-lg border border-outline/70 bg-surface-mid px-4 py-3 text-base text-ink-muted', FONT_FAMILY_CLASSES[fontFamily])}>
           Preview: Clear typography reduces eye strain and helps you sustain focus across longer passages.
         </p>
         <p className="text-xs text-ink-subtle">
