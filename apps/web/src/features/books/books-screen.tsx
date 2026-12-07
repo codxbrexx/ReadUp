@@ -6,8 +6,8 @@ import { ArrowLeft, BookOpen, Check, CheckCircle2, Eye, History } from 'lucide-r
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { OfflineBook } from './offline-book';
 import { PageHeader, Panel } from '@/components/ui/data';
-import { PageSpinner } from '@/components/ui/feedback';
 import { useIdentity } from '@/features/auth/auth-store';
 import { api, queryKeys } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -390,15 +390,11 @@ export function BooksScreen() {
     queryKey: queryKeys.booksProgress,
     queryFn: api.books.listProgress,
     enabled: identityReady,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
   });
 
   const [localCache, setLocalCache] = useState<Record<string, BookProgress>>({});
   const [openBook, setOpenBook] = useState<GradedBook | null>(null);
-
-  if (identityReady && serverProgress.isPending) {
-    return <PageSpinner label="Loading reading progress" />;
-  }
 
   const getProgress = (book: GradedBook): BookProgress | null => {
     const cached = localCache[book.id];
@@ -427,7 +423,7 @@ export function BooksScreen() {
         description="Read multi-chapter serials over days or weeks. Your active spot and confirmed chapter progress stay separate so peeking ahead never spoils the story."
       />
 
-      <div className="grid gap-px bg-surface-mid lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {GRADED_BOOKS.map((book) => {
           const prog = getProgress(book);
           const confirmed = prog?.furthestConfirmedChapterIndex ?? -1;
@@ -440,7 +436,7 @@ export function BooksScreen() {
                     {book.chapters.length} chapters
                   </span>
                 </div>
-                <h2 className="font-serif text-3xl text-ink">{book.title}</h2>
+                <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">{book.title}</h2>
                 <p className="text-sm leading-relaxed text-ink-muted">{book.summary}</p>
                 {prog && (
                   <p className="text-xs text-primary">
@@ -455,6 +451,7 @@ export function BooksScreen() {
                   <BookOpen className="size-4" aria-hidden />
                   {prog ? `Resume Chapter ${prog.activeChapterIndex + 1}` : 'Start Chapter 1'}
                 </Button>
+                <OfflineBook book={book} />
               </div>
             </Panel>
           );

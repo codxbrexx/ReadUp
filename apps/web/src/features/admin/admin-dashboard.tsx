@@ -42,7 +42,7 @@ export function AdminDashboard() {
       />
 
       {stats.data ? (
-        <div className="mb-px grid grid-cols-2 gap-px md:grid-cols-5">
+        <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-5">
           <StatTile label="Learners" value={stats.data.users} />
           <StatTile label="Published" value={stats.data.publishedPassages} />
           <StatTile label="Drafts" value={stats.data.draftPassages} />
@@ -50,16 +50,16 @@ export function AdminDashboard() {
           <StatTile label="Dictionary" value={stats.data.dictionaryWords} hint="Words" />
         </div>
       ) : (
-        <Skeleton className="mb-px h-32" />
+        <Skeleton className="mb-4 h-32" />
       )}
 
       <Panel>
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-serif text-2xl text-ink">Passages</h2>
+          <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Passages</h2>
           <label className="relative block sm:w-72">
             <span className="sr-only">Search passages</span>
-            <Search className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
-            <Input type="search" placeholder="Search title or topic" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-6" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+            <Input type="search" placeholder="Search title or topic" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
           </label>
         </div>
         {passages.isError ? (

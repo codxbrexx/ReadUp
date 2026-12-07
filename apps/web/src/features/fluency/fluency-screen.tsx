@@ -17,6 +17,7 @@ import {
   PHRASE_PACKS,
   type PhrasePack,
 } from './fluency-data';
+import { PaceAdvisorPanel } from './pace-advisor-panel';
 
 function PhraseReadingSession({
   pack,
@@ -538,7 +539,7 @@ export function FluencyScreen() {
     queryKey: queryKeys.fluency,
     queryFn: api.fluency.summary,
     enabled: identityReady,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
   });
 
   const [unsavedRuns, setUnsavedRuns] = useState<FluencyRun[]>([]);
@@ -596,24 +597,24 @@ export function FluencyScreen() {
         description="Build natural reading rhythm with phrase groups, separate familiar rereading gains from unseen transfer passages, and try optional private on-device recording."
       />
 
-      <div className="mb-px grid grid-cols-3 gap-px">
+      <div className="mb-4 grid grid-cols-3 gap-4">
         <StatTile label="Repeated passes" value={repeatedCount} hint="Familiar phrase practice" />
         <StatTile label="Unseen transfers" value={transferCount} hint="Separate fresh-text checks" accent />
         <StatTile label="Oral rehearsals" value={oralCount} hint="Private self-listening" />
       </div>
 
-      <div className="grid gap-px bg-surface-mid lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="space-y-4">
-          <h2 className="font-serif text-2xl text-ink">Phrase reading &amp; rereading</h2>
+          <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Phrase reading &amp; rereading</h2>
           <p className="text-sm text-ink-muted">
             Read meaningful clause groups, replay models when helpful, then test comprehension on an unseen transfer sentence.
           </p>
           <div className="space-y-2">
             {PHRASE_PACKS.map((pack) => (
-              <div key={pack.id} className="flex items-center justify-between gap-4 bg-surface-mid p-4">
+              <div key={pack.id} className="flex items-center justify-between gap-4 rounded-xl border border-outline bg-surface-lowest p-4">
                 <div>
                   <span className="label text-[0.65rem] text-primary">{pack.band}</span>
-                  <p className="font-serif text-lg text-ink">{pack.title}</p>
+                  <p className="font-sans font-semibold text-ink">{pack.title}</p>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => setActive({ kind: 'phrase', pack })}>
                   Practise
@@ -624,13 +625,13 @@ export function FluencyScreen() {
         </Panel>
 
         <Panel className="space-y-4">
-          <h2 className="font-serif text-2xl text-ink">Optional private oral practice</h2>
+          <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Optional private oral practice</h2>
           <p className="text-sm text-ink-muted">
             Listen to a model, optionally record locally to hear your own pauses (or continue silently if mic is off), then answer a meaning check.
           </p>
           <div className="space-y-2">
             {ORAL_PRACTICE_ITEMS.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-4 bg-surface-mid p-4">
+              <div key={item.id} className="flex items-center justify-between gap-4 rounded-xl border border-outline bg-surface-lowest p-4">
                 <div>
                   <span className="label text-[0.65rem] text-primary">{item.band}</span>
                   <p className="font-serif text-lg text-ink">{item.title}</p>
@@ -643,6 +644,8 @@ export function FluencyScreen() {
           </div>
         </Panel>
       </div>
+
+      <PaceAdvisorPanel />
     </>
   );
 }
