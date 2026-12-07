@@ -47,7 +47,10 @@ test.describe('Phase 7 Games (/games)', () => {
     // Reload preserves pinned clue
     await page.reload();
     await page.getByRole('button', { name: 'Play Story detective' }).click();
-    await expect(page.getByRole('button', { name: /red canvas bag/i })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /red canvas bag/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
     // Unpin bag, pin dripping umbrella, solve case
     await page.getByRole('button', { name: /red canvas bag/i }).click();
@@ -72,3 +75,11 @@ test.describe('Phase 7 Games (/games)', () => {
   });
 });
 
+test('offers advanced word matching independently of beginner games', async ({ page }) => {
+  await page.goto('/games');
+  await page.getByLabel('Word match and sentence builder level').selectOption('C2');
+  await page.getByRole('button', { name: 'Play Word match' }).click();
+  const options = ['corollary', 'equivocation', 'provenance'];
+  for (const name of options)
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+});

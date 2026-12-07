@@ -147,11 +147,11 @@ function CaseBoard({
               <label
                 key={c.id}
                 className={cn(
-                  'flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors focus-within:ring-2 focus-within:ring-primary',
+                  'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all focus-within:ring-2 focus-within:ring-primary',
                   solved ? 'cursor-default opacity-80' : 'cursor-pointer',
                   checked
-                    ? 'bg-surface-high text-ink shadow-[inset_2px_0_0_var(--color-primary)]'
-                    : 'bg-surface-mid text-ink-muted hover:bg-surface-high hover:text-ink',
+                    ? 'border-primary bg-primary/[0.05] text-ink ring-1 ring-primary/25'
+                    : 'border-outline/80 bg-surface-mid/60 text-ink-muted hover:border-ink-subtle/60 hover:bg-surface-mid hover:text-ink',
                 )}
               >
                 <input

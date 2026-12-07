@@ -1,15 +1,32 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader, Panel } from '@/components/ui/data';
-import { BranchingStoryGame } from './branching-story-game';
+import { Skeleton } from '@/components/ui/feedback';
 import { useDeviceBest } from './device-record';
 import { focusHeading } from './focus-heading';
 import { ADVENTURE_STORIES, DETECTIVE_CASES, LADDER_PACKS } from './game-packs';
-import { makeRounds, ROUND_COUNT, type Game, type Round } from './rounds';
-import { StoryDetectiveGame } from './story-detective-game';
-import { WordLadderGame } from './word-ladder-game';
+import {
+  acceptsSentence,
+  GAME_BANDS,
+  makeRounds,
+  ROUND_COUNT,
+  type GameBand,
+  type Game,
+  type Round,
+} from './rounds';
+
+const BranchingStoryGame = dynamic(() => import('./branching-story-game').then((m) => m.BranchingStoryGame), {
+  loading: () => <Skeleton className="h-80" />,
+});
+const StoryDetectiveGame = dynamic(() => import('./story-detective-game').then((m) => m.StoryDetectiveGame), {
+  loading: () => <Skeleton className="h-80" />,
+});
+const WordLadderGame = dynamic(() => import('./word-ladder-game').then((m) => m.WordLadderGame), {
+  loading: () => <Skeleton className="h-80" />,
+});
 
 const TITLES = { match: 'Word match', build: 'Sentence builder' };
 const DIRECTIONS = {
@@ -17,11 +34,15 @@ const DIRECTIONS = {
   build: 'Put the tiles in order to make a sentence. You can undo your last word.',
 };
 
-function GameChoice({ game, start }: { game: Game; start: () => void }) {
-  const { best } = useDeviceBest(`game:${game}`, ROUND_COUNT);
+function bestKey(game: Game, band: GameBand) {
+  return band === 'Foundations' ? `game:${game}` : `game:${game}:${band}`;
+}
+
+function GameChoice({ game, band, start }: { game: Game; band: GameBand; start: () => void }) {
+  const { best } = useDeviceBest(bestKey(game, band), ROUND_COUNT);
   return (
     <Panel className="flex flex-col items-start gap-4">
-      <h2 className="font-serif text-3xl">{TITLES[game]}</h2>
+      <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">{TITLES[game]}</h2>
       <p className="flex-1 text-ink-muted">{DIRECTIONS[game]}</p>
       {best >= 0 && (
         <p>
@@ -109,7 +130,7 @@ function PlayRound({
             </Button>
             <Button
               disabled={solved || picked.length !== round.tiles.length}
-              onClick={() => check(sentence === round.lesson.sentence)}
+              onClick={() => check(acceptsSentence(round.lesson, sentence))}
             >
               Check sentence
             </Button>
@@ -120,7 +141,7 @@ function PlayRound({
         {solved && `That's right. ${round.lesson.sentence}`}
         {feedback === 'wrong' &&
           (game === 'match'
-            ? `Try again. Look for a word beginning with “${round.lesson.parts[0]}”.`
+            ? `Try again. Look for a word beginning with “${round.lesson.word[0]}”.`
             : `Try again. Read the model: ${round.lesson.sentence} Undo words to change their order.`)}
       </p>
       {solved && (
@@ -133,6 +154,7 @@ function PlayRound({
 }
 
 interface Run {
+  band: GameBand;
   game: Game;
   rounds: Round[];
 }
@@ -140,7 +162,7 @@ interface Run {
 function GameRun({ run, replay }: { run: Run; replay: () => void }) {
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
-  const { best, record } = useDeviceBest(`game:${run.game}`, ROUND_COUNT);
+  const { best, record } = useDeviceBest(bestKey(run.game, run.band), ROUND_COUNT);
   if (index === run.rounds.length)
     return (
       <Panel className="max-w-3xl space-y-4">
@@ -186,12 +208,13 @@ type ActiveMode =
 
 export function ReadingGames() {
   const [active, setActive] = useState<ActiveMode>(null);
+  const [band, setBand] = useState<GameBand>('Foundations');
   const [attempt, setAttempt] = useState(0);
   const ladderBest = useDeviceBest('game:ladder', LADDER_PACKS.length);
   const detectiveBest = useDeviceBest('game:detective', DETECTIVE_CASES.length);
 
   function start(game: Game) {
-    setActive({ kind: 'round', run: { game, rounds: makeRounds() } });
+    setActive({ kind: 'round', run: { game, band, rounds: makeRounds(band) } });
     setAttempt(attempt + 1);
   }
   return (
@@ -215,12 +238,24 @@ export function ReadingGames() {
         <BranchingStoryGame onExit={() => setActive(null)} />
       ) : (
         <>
-          <div className="grid max-w-5xl gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <GameChoice game="match" start={() => start('match')} />
-            <GameChoice game="build" start={() => start('build')} />
+          <label className="mb-6 inline-flex flex-wrap items-center gap-3 text-sm font-medium text-ink">
+            <span>Word match and sentence builder level</span>
+            <select
+              value={band}
+              onChange={(e) => setBand(e.target.value as GameBand)}
+              className="rounded-lg border border-outline bg-surface-low px-3 py-1.5 text-sm font-medium text-ink shadow-2xs focus:border-primary focus:outline-none"
+            >
+              {GAME_BANDS.map((level) => (
+                <option key={level}>{level}</option>
+              ))}
+            </select>
+          </label>
+          <div className="grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <GameChoice band={band} game="match" start={() => start('match')} />
+            <GameChoice band={band} game="build" start={() => start('build')} />
 
             <Panel className="flex flex-col items-start gap-4">
-              <h2 className="font-serif text-3xl">Word ladder</h2>
+              <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">Word ladder</h2>
               <p className="flex-1 text-ink-muted">
                 Transform a start word into a goal word one letter at a time along any valid path.
               </p>
@@ -233,9 +268,10 @@ export function ReadingGames() {
             </Panel>
 
             <Panel className="flex flex-col items-start gap-4">
-              <h2 className="font-serif text-3xl">Story detective</h2>
+              <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">Story detective</h2>
               <p className="flex-1 text-ink-muted">
-                Solve short reading mysteries by pinning the exact sentence(s) that prove your answer.
+                Solve short reading mysteries by pinning the exact sentence(s) that prove your
+                answer.
               </p>
               {detectiveBest.best >= 0 && (
                 <p>
@@ -246,11 +282,14 @@ export function ReadingGames() {
             </Panel>
 
             <Panel className="flex flex-col items-start gap-4">
-              <h2 className="font-serif text-3xl">Reading adventures</h2>
+              <h2 className="font-sans text-2xl font-bold tracking-tight text-ink">Reading adventures</h2>
               <p className="flex-1 text-ink-muted">
-                Choose your own path across {ADVENTURE_STORIES.length} branching stories and rewind to explore endings.
+                Choose your own path across {ADVENTURE_STORIES.length} branching stories and rewind
+                to explore endings.
               </p>
-              <Button onClick={() => setActive({ kind: 'adventure' })}>Play Reading adventures</Button>
+              <Button onClick={() => setActive({ kind: 'adventure' })}>
+                Play Reading adventures
+              </Button>
             </Panel>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
