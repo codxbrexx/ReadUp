@@ -4,7 +4,7 @@ import { countWords } from '@readup/reading-engine';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, BookmarkCheck, MessageSquarePlus, Square, Trash2, Volume2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader, Panel } from '@/components/ui/data';
 import { ErrorState, Spinner } from '@/components/ui/feedback';
@@ -111,12 +111,14 @@ function TextReader({
   title,
   text,
   sourceKey = null,
+  privateText = false,
   controlledAnnotations,
   onAnnotationsChange,
 }: {
   title: string;
   text: string;
   sourceKey?: string | null;
+  privateText?: boolean;
   controlledAnnotations?: AnnotationState;
   onAnnotationsChange?: (next: AnnotationState) => void;
 }) {
@@ -125,8 +127,18 @@ function TextReader({
     .split(/\r\n|[\n\r]/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const [focus, setFocus] = useState(false);
-  const [position, setPosition] = useState(0);
+  const [position, setPosition] = useState(() => {
+    if (!sourceKey) return 0;
+    try {
+      const saved = Number(localStorage.getItem(`readup:paragraph:${sourceKey}`));
+      return Number.isInteger(saved) && saved >= 0 && saved < paragraphs.length ? saved : 0;
+    } catch { return 0; }
+  });
+  const [focus, setFocus] = useState(position > 0);
+  useEffect(() => {
+    if (!sourceKey) return;
+    try { localStorage.setItem(`readup:paragraph:${sourceKey}`, String(position)); } catch { /* Temporary reading remains available. */ }
+  }, [sourceKey, position]);
   const focusRef = useRef(focus);
   useEffect(() => {
     focusRef.current = focus;
@@ -169,7 +181,7 @@ function TextReader({
     if (pendingScrollTargetRef.current === position) {
       const targetIdx = pendingScrollTargetRef.current;
       pendingScrollTargetRef.current = null;
-      document.getElementById(`read-para-${targetIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById(`read-para-${targetIdx}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
     }
   }, [position, focus]);
 
@@ -213,6 +225,14 @@ function TextReader({
       return;
     }
 
+    const voice = privateText ? window.speechSynthesis.getVoices?.().find(
+      (candidate) => candidate.localService && /^en(?:-|$)/i.test(candidate.lang),
+    ) : undefined;
+    if (privateText && !voice) {
+      stopSpeech();
+      setAudioStatus('Private text needs an on-device English voice. You can continue reading silently.');
+      return;
+    }
     const runId = ++speechRunRef.current;
     window.speechSynthesis.cancel();
     setPlaying(true);
@@ -220,7 +240,8 @@ function TextReader({
     setAudioStatus(null);
 
     const utterance = new SpeechSynthesisUtterance(sentence.spokenText);
-    utterance.lang = 'en-US';
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang ?? 'en-US';
     utterance.rate = speechRate;
     utterance.onend = () => {
       if (speechRunRef.current !== runId) return;
@@ -456,7 +477,7 @@ function TextReader({
                           pendingScrollTargetRef.current = n.paragraphIndex;
                           setPosition(n.paragraphIndex);
                         } else {
-                          document.getElementById(`read-para-${n.paragraphIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          document.getElementById(`read-para-${n.paragraphIndex}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
                         }
                       }}
                     >
@@ -487,13 +508,34 @@ function TextReader({
   );
 }
 
+const PRIVATE_PREFIX = 'readup:private-text:v1:';
+const SHELF_EVENT = 'readup-private-shelf';
+function subscribeShelf(update: () => void) {
+  window.addEventListener('storage', update);
+  window.addEventListener(SHELF_EVENT, update);
+  return () => {
+    window.removeEventListener('storage', update);
+    window.removeEventListener(SHELF_EVENT, update);
+  };
+}
+function shelfKeys() {
+  try { return Object.keys(localStorage).filter(key => key.startsWith(PRIVATE_PREFIX)).sort().join('\n'); }
+  catch { return ''; }
+}
+
 function PersonalReader() {
+  const [message, setMessage] = useState('');
+  const saved = useSyncExternalStore(subscribeShelf, shelfKeys, () => '').split('\n').filter(Boolean);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const pendingImport = useRef(0);
   const [draft, setDraft] = useState('');
   const [reading, setReading] = useState<'sample' | 'personal' | null>(null);
   const [personalAnnotations, setPersonalAnnotations] = useState<AnnotationState>({ bookmarks: [], notes: [] });
   const [sampleAnnotations, setSampleAnnotations] = useState<AnnotationState>({ bookmarks: [], notes: [] });
 
   const handleDraftChange = (nextDraft: string) => {
+    pendingImport.current++;
+    setSavedKey(null);
     if (nextDraft !== draft && (personalAnnotations.bookmarks.length > 0 || personalAnnotations.notes.length > 0)) {
       setPersonalAnnotations({ bookmarks: [], notes: [] });
     }
@@ -504,9 +546,11 @@ function PersonalReader() {
     return (
       <>
         <TextReader
+          privateText={reading === 'personal'}
           title={reading === 'sample' ? 'At the window' : 'Your text'}
           text={reading === 'sample' ? SAMPLE : draft}
-          controlledAnnotations={reading === 'sample' ? sampleAnnotations : personalAnnotations}
+          sourceKey={reading === 'personal' ? savedKey : null}
+          controlledAnnotations={reading === 'personal' && savedKey ? undefined : reading === 'sample' ? sampleAnnotations : personalAnnotations}
           onAnnotationsChange={reading === 'sample' ? setSampleAnnotations : setPersonalAnnotations}
         />
         <Button variant="secondary" onClick={() => setReading(null)}>
@@ -519,7 +563,7 @@ function PersonalReader() {
     <Panel className="space-y-5">
       <Field
         label="Paste your text"
-        hint="Up to 50,000 characters. Your text stays on this page and clears when you leave."
+        hint="Up to 50,000 characters. Temporary text clears when you leave. Save a copy to keep it in this browser profile."
       >
         {(props) => (
           <Textarea
@@ -531,6 +575,60 @@ function PersonalReader() {
           />
         )}
       </Field>
+      <Field label="Import a UTF-8 text file">{(props) => (
+        <Input {...props} type="file" accept=".txt,text/plain" onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          const request = ++pendingImport.current;
+          if (!file) return;
+          try {
+            if (!/\.txt$/i.test(file.name) || file.size > MAX_LENGTH * 4) throw new Error();
+            const value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (request !== pendingImport.current) return;
+            if (value.includes('\0') || value.length > MAX_LENGTH || !countWords(value)) throw new Error();
+            handleDraftChange(value);
+            setMessage('Imported into your temporary draft.');
+          } catch {
+            if (request === pendingImport.current) setMessage('Choose a readable UTF-8 .txt file of up to 50,000 characters.');
+          }
+        }} />
+      )}</Field>
+      <Button variant="secondary" disabled={!countWords(draft)} onClick={() => {
+        try {
+          const key = PRIVATE_PREFIX + crypto.randomUUID();
+          localStorage.setItem(key, draft);
+          setSavedKey(key);
+          saveAnnotations(key, personalAnnotations.bookmarks, personalAnnotations.notes);
+          window.dispatchEvent(new Event(SHELF_EVENT));
+          setMessage('Copy saved in this browser profile.');
+        } catch { setMessage('Saving failed. Your draft is still open.'); }
+      }}>Save a local copy</Button>
+      <p role="status">{message}</p>
+      {saved.length > 0 && <section aria-label="Local text shelf">
+        <h2 className="font-serif text-2xl">Saved on this device</h2>
+        <ul>{saved.map((key) => {
+          let value: string | null = null;
+          try { value = localStorage.getItem(key); } catch { return null; }
+          if (!value) return null;
+          const copy = value;
+          return <li key={key} className="flex flex-wrap items-center gap-2 py-2">
+            <button className="break-all text-left text-primary underline" onClick={() => {
+              handleDraftChange(copy);
+              setSavedKey(key);
+              setReading('personal');
+            }}>{copy.trim().slice(0, 72)}</button>
+            <Button size="sm" variant="ghost" onClick={() => {
+              try {
+                localStorage.removeItem(`readup:notes:v1:${key}`);
+                localStorage.removeItem(`readup:paragraph:${key}`);
+                localStorage.removeItem(key);
+                if (savedKey === key) setSavedKey(null);
+                window.dispatchEvent(new Event(SHELF_EVENT)); setMessage('Saved copy removed.'); }
+              catch { setMessage('Could not remove the saved copy.'); }
+            }}>Remove copy</Button>
+          </li>;
+        })}</ul>
+      </section>}
       <div className="flex flex-wrap gap-3">
         <Button disabled={countWords(draft) === 0} onClick={() => setReading('personal')}>
           Read my text
