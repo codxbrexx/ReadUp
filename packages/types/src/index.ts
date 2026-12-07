@@ -158,6 +158,11 @@ export interface PracticeSession {
   totalQuestions: number | null;
 }
 
+export interface StartedSession extends PracticeSession {
+  readingText: string;
+  questions: QuizQuestion[];
+}
+
 export interface SessionResult {
   session: PracticeSession;
   grade: QuizGrade;
