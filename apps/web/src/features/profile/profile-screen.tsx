@@ -5,7 +5,7 @@ import type { PracticeMode, ReadingGoal, UserProfile } from '@readup/types';
 import { Copy } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader, Panel } from '@/components/ui/data';
 import { PageSpinner } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -53,7 +53,7 @@ function TrainingForm({ profile }: { profile: UserProfile }) {
 
   return (
     <Panel>
-      <h2 className="mb-6 font-serif text-2xl text-ink">Training</h2>
+      <h2 className="mb-6 font-sans text-xl font-semibold tracking-tight text-ink">Training</h2>
       <form onSubmit={submit} className="grid gap-8 md:grid-cols-2">
         <Field label="Name" error={nameError}>
           {(a11y) => <Input {...a11y} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />}
@@ -99,7 +99,7 @@ function TrainingForm({ profile }: { profile: UserProfile }) {
                 aria-valuetext={`${targetWpm} words per minute`}
                 className="w-full max-w-md"
               />
-              <span className="font-serif text-2xl text-primary">{targetWpm}</span>
+              <span className="font-sans text-2xl font-bold tracking-tight tabular-nums text-primary">{targetWpm}</span>
             </div>
           )}
         </Field>
@@ -118,7 +118,7 @@ function ReadingPreferences() {
   return (
     <Panel className="flex flex-col gap-6">
       <div>
-        <h2 className="font-serif text-2xl text-ink">Reading</h2>
+        <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Reading</h2>
         <p className="mt-1 text-sm text-ink-muted">Saved on this device and applied as soon as you change them.</p>
       </div>
       <div className="flex flex-col gap-3">
@@ -200,13 +200,13 @@ function LearnerIdentity({ profile }: { profile: UserProfile }) {
   };
   return (
     <Panel className="flex flex-col gap-4">
-      <h2 className="font-serif text-2xl text-ink">Your learner ID</h2>
+      <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">Your learner ID</h2>
       <p className="text-sm leading-relaxed text-ink-muted">
-        Your progress is saved to an anonymous profile linked to this browser. Email sign-in is planned and will keep
-        this history. Until then, clearing this site&apos;s data or switching browsers starts a new profile.
+        Manage your sign-in or add an email and password to keep your reading history when you change devices.
       </p>
+      <ButtonLink href="/account" variant="secondary" className="self-start">Manage account</ButtonLink>
       <div className="flex flex-wrap items-center gap-3">
-        <code className="select-all bg-surface-lowest px-3 py-2 font-mono text-sm text-ink">{profile.id}</code>
+        <code className="select-all rounded-lg border border-outline bg-surface-mid px-3 py-2 font-mono text-sm text-ink">{profile.id}</code>
         <Button variant="secondary" size="sm" onClick={() => void copy()}>
           <Copy className="size-4" aria-hidden />
           Copy
@@ -227,9 +227,9 @@ export function ProfileScreen() {
   return (
     <>
       <PageHeader eyebrow="Profile" title="Settings" />
-      <div className="flex flex-col gap-px">
+      <div className="flex flex-col gap-4">
         <TrainingForm key={profile.id} profile={profile} />
-        <div className="grid gap-px lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <ReadingPreferences />
           <LearnerIdentity profile={profile} />
         </div>
