@@ -30,6 +30,7 @@ import type {
   SavedWordList,
   SessionResult,
   StartSessionRequest,
+  StartedSession,
   TextAnalysis,
   UpdateHabitGoalRequest,
   UpdateProfileRequest,
@@ -60,7 +61,7 @@ export const api = {
   questions: (passageId: string) => apiRequest<QuizQuestion[]>(`/passages/${id(passageId)}/questions`),
 
   startSession: (body: StartSessionRequest) =>
-    apiRequest<PracticeSession>('/practice/sessions', { method: 'POST', body }),
+    apiRequest<StartedSession>('/practice/sessions', { method: 'POST', body }),
   completeSession: (sessionId: string, body: CompleteSessionRequest) =>
     apiRequest<SessionResult>(`/practice/sessions/${id(sessionId)}/complete`, { method: 'POST', body }),
   sessions: (page: number, pageSize = 10) =>
