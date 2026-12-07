@@ -1,12 +1,15 @@
 import type { ApiError as ApiErrorBody } from '@readup/types';
 import { getClientAuth } from './firebase';
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(/\/$/, '');
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api').replace(
+  /\/$/,
+  ''
+);
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    message: string,
+    message: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -27,12 +30,6 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-async function idToken(forceRefresh = false): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
-  const user = getClientAuth().currentUser;
-  return user ? user.getIdToken(forceRefresh) : null;
-}
-
 function buildUrl(path: string, query?: Query): string {
   const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
   const url = new URL(`${API_URL}${path}`, base);
@@ -42,7 +39,11 @@ function buildUrl(path: string, query?: Query): string {
   return url.toString();
 }
 
-async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
+async function send(
+  path: string,
+  options: RequestOptions,
+  token: string | null
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -64,7 +65,7 @@ async function parseResponsePayload(response: Response): Promise<unknown> {
   if (contentType && !contentType.toLowerCase().includes('json')) {
     throw new ApiError(
       response.status,
-      'Unexpected response from the ReadUp server. Check that the API is deployed and reachable.',
+      'Unexpected response from the ReadUp server. Check that the API is deployed and reachable.'
     );
   }
 
@@ -72,7 +73,10 @@ async function parseResponsePayload(response: Response): Promise<unknown> {
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError(response.status, 'Invalid JSON response from the ReadUp server. Please try again.');
+    throw new ApiError(
+      response.status,
+      'Invalid JSON response from the ReadUp server. Please try again.'
+    );
   }
 
   if (payload === null || payload === undefined) {
@@ -87,12 +91,14 @@ async function parseResponsePayload(response: Response): Promise<unknown> {
  * once with a force-refreshed token if the API reports it as expired.
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let token = await idToken();
+  const auth = typeof window === 'undefined' ? null : getClientAuth();
+  const user = auth?.currentUser;
+  const token = user ? await user.getIdToken() : null;
   let response = await send(path, options, token);
 
-  if (response.status === 401 && token) {
-    token = await idToken(true);
-    response = await send(path, options, token);
+  if (response.status === 401 && user && auth?.currentUser?.uid === user.uid) {
+    const refreshedToken = await user.getIdToken(true);
+    response = await send(path, options, refreshedToken);
   }
 
   if (response.status === 204) return undefined as T;
