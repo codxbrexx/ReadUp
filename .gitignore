@@ -1,66 +1,89 @@
-# Dependencies
+# Dependencies & Package Managers
 node_modules/
 package-lock.json
 yarn.lock
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Local AI / Agent Config & Planning Artifacts (mirrors main branch)
 blueprint/
 .claude/
 .agents/
 AGENTS.md
 CLAUDE.md
 ONBOARDING.md
+plan/
 
-
-# Build outputs
+# Build Outputs & Caches
 dist/
 build/
+out/
 .next/
 .next-playwright/
 .turbo/
 *.tsbuildinfo
-plan
-# Environment
-.env
-.env.local
-.env.*.local
-.env.production.local
+next-env.d.ts
+.vercel
 
-# IDE
+# Environment & Secrets (never commit real .env files or credentials)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Service Accounts, Private Keys & Certificates
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+*-service-account.json
+google-credentials*.json
+credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Firebase Local Caches, Emulators & Functions Build Artifacts
+.firebase/
+.firebase-data/
+firebase-export-*/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+functions/lib/
+functions/dist/
+functions/vendor/
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Logs & Databases
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 .DS_Store
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Database
-*.db
-*.sqlite
-
-# Testing
-coverage/
-.nyc_output/
-playwright-report/
-test-results/
-
-# OS
-.DS_Store
 Thumbs.db
-
-# Turbo
-.turbo/
-
-# Firebase
-.firebase/
-.firebase-data/
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
-*-debug.log
-firebase-export-*/
