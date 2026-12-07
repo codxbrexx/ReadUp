@@ -237,7 +237,22 @@ describe('ReadUp API (e2e, Firebase emulators)', () => {
     expect(tooFast.message).toContain('not plausible');
     await complete(sessionId, 600_000).expect(422);
 
-    const result = bodyOf<SessionResult>(await complete(sessionId, 5_000).expect(200));
+    expect(started.body).toMatchObject({ readingText: CONTENT });
+    expect(JSON.stringify(started.body)).not.toContain('correctIndex');
+    const quiz = db.collection(Collections.quizzes).doc(passage.id);
+    const original = (await quiz.get()).data()!;
+    await quiz.update({
+      questions: passage.questions.map((q) => ({
+        ...q,
+        correctIndex: (q.correctIndex + 1) % q.options.length,
+      })),
+    });
+    let result: SessionResult;
+    try {
+      result = bodyOf<SessionResult>(await complete(sessionId, 5_000).expect(200));
+    } finally {
+      await quiz.set(original);
+    }
     expect(result.session).toMatchObject({ status: 'COMPLETED', comprehension: 100 });
     expect(result.session.wpm).toBe(Math.round(passage.wordCount / (5_000 / 60_000)));
     expect(result.session.effectiveWpm).toBe(result.session.wpm);
