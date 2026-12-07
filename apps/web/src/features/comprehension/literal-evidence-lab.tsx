@@ -130,7 +130,7 @@ export function LiteralEvidenceLab({
               value={typedAnswer}
               onChange={(e) => setTypedAnswer(e.target.value)}
               placeholder="Type your exact short answer..."
-              className="w-full bg-surface-lowest px-4 py-2.5 text-sm text-ink outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border border-outline bg-surface-low px-3.5 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             />
           </label>
         </fieldset>

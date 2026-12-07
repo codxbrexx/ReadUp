@@ -1,10 +1,12 @@
 'use client';
 
 import { BookOpen, Check, Compass, Layers, Sparkles } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeader, Panel } from '@/components/ui/data';
+import { Skeleton } from '@/components/ui/feedback';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { useProfile, useUpdateProfile } from '@/features/auth/use-profile';
 import { useSpellingStore } from '@/features/spelling/spelling-store';
@@ -21,6 +23,10 @@ import {
   type SamplerOutcome,
   type SectionAnchorId,
 } from './atlas-data';
+
+const SpellingSampler = dynamic(() => import('./spelling-sampler').then((m) => m.SpellingSampler), {
+  loading: () => <Skeleton className="mt-4 h-48" />,
+});
 
 type ExploreTab = 'atlas' | 'parallel' | 'sampler';
 
@@ -490,7 +496,7 @@ export function ExploreScreen() {
         description="Preview real tasks from Foundations to C2, compare the same story written at seven levels, or try an optional three-question sampler."
       />
 
-      <div className="mb-6 flex flex-wrap gap-px bg-surface-high">
+      <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-outline/80 bg-surface-lowest p-1.5">
         {(
           [
             { id: 'atlas', label: 'Level atlas (Foundations–C2)', icon: Compass },
@@ -503,8 +509,8 @@ export function ExploreScreen() {
             type="button"
             onClick={() => setTab(id)}
             className={cn(
-              'flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors',
-              tab === id ? 'bg-surface-low text-primary' : 'bg-surface-lowest text-ink-muted hover:text-ink',
+              'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all',
+              tab === id ? 'bg-surface-low text-primary shadow-xs ring-1 ring-outline/60' : 'text-ink-muted hover:text-ink',
             )}
           >
             <Icon className="size-4" aria-hidden />
@@ -515,7 +521,7 @@ export function ExploreScreen() {
 
       {tab === 'atlas' && <LevelAtlasTab />}
       {tab === 'parallel' && <ParallelTextsTab />}
-      {tab === 'sampler' && <QuickSamplerTab />}
+      {tab === 'sampler' && <><QuickSamplerTab /><SpellingSampler /></>}
 
       <div className="mt-6 flex flex-wrap gap-3">
         <ButtonLink href="/library" variant="secondary" size="sm">
