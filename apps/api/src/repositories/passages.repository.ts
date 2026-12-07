@@ -84,6 +84,21 @@ export class PassagesRepository {
     return snapshot.exists ? { id, doc: snapshot.data() as PassageDoc } : null;
   }
 
+  async practiceMaterial(id: string) {
+    return this.db.runTransaction(
+      async (tx) => {
+        const [passage, quiz] = await tx.getAll(this.passages().doc(id), this.quizzes().doc(id));
+        if (!passage.exists) return null;
+        return {
+          id: passage.id,
+          doc: passage.data() as PassageDoc,
+          questions: (quiz.data() as QuizDoc | undefined)?.questions ?? [],
+        };
+      },
+      { readOnly: true },
+    );
+  }
+
   async exists(id: string): Promise<boolean> {
     return (await this.passages().doc(id).get()).exists;
   }

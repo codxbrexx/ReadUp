@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { LevelSlug } from '@readup/reading-engine';
-import type { PracticeMode, PracticeSession, SessionStatus } from '@readup/types';
+import type { AdminQuestion, PracticeMode, PracticeSession, SessionStatus } from '@readup/types';
 import type { Firestore, Timestamp, Transaction } from 'firebase-admin/firestore';
 import { toIso, toIsoRequired } from '../common/utils/firestore';
 import { Collections, FIRESTORE } from '../firebase/firebase';
@@ -29,6 +29,7 @@ export interface SessionDoc {
   correctCount: number | null;
   totalQuestions: number | null;
   answers: StoredAnswer[] | null;
+  quizSnapshot?: AdminQuestion[];
 }
 
 export type CompletedSessionDoc = SessionDoc & {
