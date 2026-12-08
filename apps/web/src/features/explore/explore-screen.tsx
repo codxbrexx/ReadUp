@@ -356,16 +356,39 @@ function ParallelTextsTab() {
   );
 }
 
+type ReadingBlock = keyof typeof READING_SAMPLER_BLOCKS;
+
+const READING_BLOCKS: Array<{ value: ReadingBlock; label: string }> = [
+  { value: 'starter', label: 'Starter (A1)' },
+  { value: 'intermediate', label: 'Intermediate (B1–B2)' },
+  { value: 'advanced', label: 'Advanced (C1–C2)' },
+];
+
 function QuickSamplerTab() {
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
-  const [block, setBlock] = useState<'starter' | 'intermediate' | 'advanced'>('intermediate');
+  const [block, setBlock] = useState<ReadingBlock>('intermediate');
   const [answers, setAnswers] = useState<Array<number | undefined>>([undefined, undefined, undefined]);
   const [outcome, setOutcome] = useState<SamplerOutcome | null>(null);
 
+  const [first, setFirst] = useState<{ block: ReadingBlock; outcome: SamplerOutcome } | null>(null);
   const questions = READING_SAMPLER_BLOCKS[block];
+  const blockIndex = READING_BLOCKS.findIndex(({ value }) => value === block);
+  const followUp = outcome && !outcome.limitedEvidence && !first
+    ? READING_BLOCKS[blockIndex + (outcome.correctCount === 3 ? 1 : outcome.correctCount < 2 ? -1 : 0)]
+    : undefined;
 
-  const selectBlock = (next: 'starter' | 'intermediate' | 'advanced') => {
+  const result = first && outcome && !outcome.limitedEvidence
+    ? READING_BLOCKS.filter(({ value }) =>
+        (value === first.block && first.outcome.correctCount >= 2) ||
+        (value === block && outcome.correctCount >= 2),
+      ).at(-1) ?? READING_BLOCKS[Math.min(blockIndex, READING_BLOCKS.findIndex(({ value }) => value === first.block))]
+    : undefined;
+  const suggestedLevel = result?.value ?? outcome?.suggestedLevel;
+  const suggestedLabel = result?.label ?? outcome?.suggestedLabel;
+
+  const selectBlock = (next: ReadingBlock) => {
+    setFirst(null);
     setBlock(next);
     setAnswers([undefined, undefined, undefined]);
     setOutcome(null);
@@ -377,15 +400,15 @@ function QuickSamplerTab() {
   };
 
   const confirmSuggestion = () => {
-    if (!outcome) return;
+    if (!suggestedLevel || !suggestedLabel) return;
     if (!profile?.onboarded) {
-      toast.info(`Suggested level: ${outcome.suggestedLabel}. Complete onboarding or open Library.`);
+      toast.info(`Suggested level: ${suggestedLabel}. Complete onboarding or open Library.`);
       return;
     }
     updateProfile.mutate(
-      { levelSlug: outcome.suggestedLevel },
+      { levelSlug: suggestedLevel },
       {
-        onSuccess: () => toast.success(`Starting reading level updated to ${outcome.suggestedLabel}.`),
+        onSuccess: () => toast.success(`Starting reading level updated to ${suggestedLabel}.`),
         onError: (err) => toast.error(errorMessage(err)),
       },
     );
@@ -396,27 +419,31 @@ function QuickSamplerTab() {
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="label text-primary">Optional 3-item check</span>
+            <span className="label text-primary">Optional reading check</span>
             <h2 className="mt-1 font-serif text-2xl text-ink">Find a comfortable reading shelf</h2>
           </div>
-          <SegmentedControl<'starter' | 'intermediate' | 'advanced'>
-            label="Sampler starting block"
-            size="sm"
-            options={[
-              { value: 'starter', label: 'Starter (A1)' },
-              { value: 'intermediate', label: 'Intermediate (B1–B2)' },
-              { value: 'advanced', label: 'Advanced (C1–C2)' },
-            ]}
-            value={block}
-            onChange={selectBlock}
-          />
+          {!first && (
+            <SegmentedControl<ReadingBlock>
+              label="Sampler starting block"
+              size="sm"
+              options={READING_BLOCKS}
+              value={block}
+              onChange={selectBlock}
+            />
+          )}
         </div>
         <p className="text-sm text-ink-muted">
-          You can skip any question or stop early. Results are suggestions only—nothing changes unless you confirm.
+          Try up to six questions. You can skip any question or stop after the first block.
         </p>
       </Panel>
 
       <Panel className="space-y-6">
+        {first && (
+          <p role="status" className="text-sm text-ink-muted">
+            First block ({first.block}): {first.outcome.correctCount} of {first.outcome.total} correct.
+            Now sampling {READING_BLOCKS[blockIndex]?.label}.
+          </p>
+        )}
         {questions.map((q, qIdx) => (
           <fieldset key={q.id} className="space-y-3 bg-surface-low p-5">
             <legend className="font-serif text-xl text-ink">
@@ -454,10 +481,7 @@ function QuickSamplerTab() {
           </Button>
           <Button
             variant="ghost"
-            onClick={() => {
-              setAnswers([undefined, undefined, undefined]);
-              setOutcome(null);
-            }}
+            onClick={() => selectBlock(first?.block ?? block)}
           >
             Reset sampler
           </Button>
@@ -466,16 +490,33 @@ function QuickSamplerTab() {
         {outcome && (
           <div role="status" className="space-y-4 bg-surface-mid p-5">
             <span className="label text-primary">
-              {outcome.limitedEvidence ? 'Limited evidence' : `Suggested: ${outcome.suggestedLabel}`}
+              {outcome.limitedEvidence ? 'Limited evidence' : `Suggested: ${suggestedLabel}`}
             </span>
-            <p className="text-base text-ink">{outcome.message}</p>
+            <p className="text-base text-ink">
+              {result
+                ? `Second block: ${outcome.correctCount} of ${outcome.total} correct. Try the ${result.label} shelf.`
+                : outcome.message}
+            </p>
             <div className="flex flex-wrap gap-3">
-              <Button size="sm" onClick={confirmSuggestion} loading={updateProfile.isPending}>
-                <Check className="size-4" aria-hidden />
-                Confirm {outcome.suggestedLabel}
-              </Button>
-              <ButtonLink href={`/library?level=${outcome.suggestedLevel}`} variant="secondary" size="sm">
-                Browse {outcome.suggestedLevel} passages
+              {followUp && followUp.value !== block && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    selectBlock(followUp.value);
+                    setFirst({ block, outcome });
+                  }}
+                >
+                  Try {followUp.label} sample
+                </Button>
+              )}
+              {!outcome.limitedEvidence && (
+                <Button size="sm" onClick={confirmSuggestion} loading={updateProfile.isPending}>
+                  <Check className="size-4" aria-hidden />
+                  Confirm {suggestedLabel}
+                </Button>
+              )}
+              <ButtonLink href={`/library?level=${suggestedLevel}`} variant="secondary" size="sm">
+                Browse {suggestedLevel} passages
               </ButtonLink>
             </div>
           </div>
@@ -493,7 +534,7 @@ export function ExploreScreen() {
       <PageHeader
         eyebrow="Explore Levels"
         title="Find your starting point"
-        description="Preview real tasks from Foundations to C2, compare the same story written at seven levels, or try an optional three-question sampler."
+        description="Preview real tasks from Foundations to C2, compare the same story written at seven levels, or try an optional reading sampler."
       />
 
       <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-outline/80 bg-surface-lowest p-1.5">

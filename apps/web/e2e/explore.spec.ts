@@ -46,6 +46,16 @@ test.describe('Phase 1 Explore Levels (/explore)', () => {
     await page.getByRole('button', { name: 'See suggested level' }).click();
     await expect(page.getByRole('status')).toContainText('Suggested: Advanced (C1–C2)');
 
+    await page.getByRole('button', { name: 'Try Advanced (C1–C2) sample' }).click();
+    await expect(page.getByText(/First block .*3 of 3 correct/)).toBeVisible();
+    await page.getByRole('radio', { name: 'Mistaking easy recognition for genuine mastery' }).click();
+    await page.getByRole('radio', { name: 'The detour increased ridership' }).click();
+    await page.getByRole('radio', { name: 'Schools were open all week' }).click();
+    await page.getByRole('button', { name: 'See suggested level' }).click();
+    await expect(page.getByText('Suggested: Intermediate (B1–B2)', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Second block: 1 of 3 correct/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Try .* sample/ })).toHaveCount(0);
+
     expect(pageErrors).toEqual([]);
   });
 });
